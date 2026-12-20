@@ -1003,6 +1003,50 @@ export function vibeboardRuntime(init) {
     })
   }
 
+  // 页面在后台时 Chromium 可能不再出帧，回到前台后合成层停在旧状态——数据在、DOM 在，屏幕上就是一片空白。
+  // 隐藏期间让一个看不见的 1×1 像素交替改色，制造真实的 paint damage：回到前台的第一帧必须重新光栅化。
+  // 回到前台或宿主要求重画时再 toggle 一次，并让页面按当前数据重画。
+  var paintDot = null
+  var paintDotShade = false
+  function paintDamage() {
+    try {
+      if (!paintDot) {
+        paintDot = document.createElement('div')
+        paintDot.setAttribute('data-dsh-vibeboard', 'paint-keepalive')
+        paintDot.setAttribute('aria-hidden', 'true')
+        paintDot.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;margin:0;padding:0;border:0;pointer-events:none;z-index:2147483647;background:rgba(0,0,0,0.01)'
+      }
+      if (!paintDot.parentNode && document.documentElement) document.documentElement.appendChild(paintDot)
+      if (!paintDot.parentNode) return
+      paintDotShade = !paintDotShade
+      paintDot.style.background = paintDotShade ? 'rgba(0,0,0,0.02)' : 'rgba(0,0,0,0.01)'
+    } catch (error) {
+      // 量不到就跳过
+    }
+  }
+  function repaint() {
+    // 主题回调是页面约定的重绘入口（图表在它里面重读颜色），再制造一次真实 damage 并派发 resize 兜底。
+    paintDamage()
+    emit(themeListeners, theme, themeMode)
+    try {
+      window.dispatchEvent(new Event('resize'))
+    } catch (error) {
+      // 某些嵌入环境不允许构造事件
+    }
+  }
+  // 页面在后台时定时器会被节流成每秒一次，照样能制造 damage；真正关键的是回到前台那一下的 visibilitychange。
+  if (typeof setInterval === 'function') {
+    setInterval(function () {
+      if (document.visibilityState === 'hidden') paintDamage()
+    }, 500)
+  }
+  if (document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') return
+      repaint()
+    })
+  }
+
   function applyTheme(next, mode) {
     if (next && typeof next === 'object') theme = next
     if (typeof mode === 'string' && mode) themeMode = mode
@@ -1252,15 +1296,8 @@ export function vibeboardRuntime(init) {
       applyTheme(message.theme, message.themeMode)
       emit(themeListeners, theme, themeMode)
     } else if (message.type === 'dsh-vibeboard:repaint') {
-      // 宿主面板切回来时发的：页面在后台时合成层可能丢了（数据在、DOM 在，屏幕上不画），
-      // 而看门狗发现不了——页面是「活着」的。让页面按当前数据重画一遍：主题回调是页面约定的重绘入口，
-      // 兜底再派发一次 resize（SKILL 里让图表监听 resize 调 resize()）。
-      emit(themeListeners, theme, themeMode)
-      try {
-        window.dispatchEvent(new Event('resize'))
-      } catch (error) {
-        // 某些嵌入环境不允许构造事件
-      }
+      // 宿主面板切回来、点「刷新」或体检发现不对时发的：让页面按当前数据重画一遍并制造真实 damage。
+      repaint()
     } else if (message.type === 'dsh-vibeboard:preview') {
       var preview
       try {

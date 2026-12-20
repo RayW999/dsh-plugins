@@ -540,13 +540,16 @@ test('看板页：页面脚本报错显示为可关闭的横幅；页面文件�
   refresh()
   await flush()
   assert.equal(banners().length, 1, '页面文件没变时报错仍然有效')
+  assert.equal(frame.contentWindow.posted.filter((message) => message.type === 'dsh-vibeboard:repaint').length, 1, '点「刷新」、页面没换：推完数据立刻请页面重画一次')
 
   // 页面文件更新：换新页面，报错清掉
   changed = true
   refresh()
   await flush()
   assert.equal(banners().length, 0)
-  assert.ok(String(flatten(mount(renderer, Page)).find((node) => node.type === 'iframe').props.srcDoc).includes('新版'))
+  const newFrame = flatten(mount(renderer, Page)).find((node) => node.type === 'iframe')
+  assert.ok(String(newFrame.props.srcDoc).includes('新版'))
+  assert.equal(newFrame.props.key, 'frame-1', '页面文件换了就换一个新 iframe，不在旧框里原地改 srcdoc')
   // 页面里的运行时就绪后打招呼：数据与主题随即推给它
   frame.contentWindow.posted.length = 0
   harness.emit('message', { source: frame.contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:ready' } })
@@ -560,6 +563,34 @@ test('看板页：页面脚本报错显示为可关闭的横幅；页面文件�
   // 消息对象产自 vm 沙箱（原型不同），先过一遍 JSON 再比较
   assert.deepEqual(JSON.parse(JSON.stringify(frame.contentWindow.posted[0].meta)), { vibeboardId: 's1', name: '销售看板', dataset: { id: 'd1', name: '订单', queries: ['orders'] } })
   for (const cleanup of renderer.cleanups.splice(0)) cleanup()
+})
+
+test('看板页：打开请求回来之前不建 iframe（不让空 srcdoc 的框先起一次），请求回来才一次性交给浏览器', async (t) => {
+  let release = null
+  const harness = setup(t, {
+    respond: (body) => {
+      if (body.action === 'overview') return OVERVIEW
+      if (body.action === 'vibeboard-open') return new Promise((resolve) => { release = () => resolve(OPENED) })
+      return { ok: true }
+    },
+  })
+  const page = harness.registration('main').component
+  const render = () => mount(harness.renderer, page)
+  const settle = async () => { render(); await flush(); render(); await flush() }
+  render()
+  await settle()
+  byClass(render(), 'dsc-card')[0].props.onClick()
+  await settle()
+  assert.equal(flatten(render()).some((node) => node.type === 'iframe'), false, '加载中只有空舞台，不先建一个 srcDoc 为空的 iframe')
+  assert.equal(byClass(render(), 'dsc-overlay-center').length, 1, '空舞台上有加载遮罩')
+  assert.ok(release, '已经发出了打开请求')
+  release()
+  await settle()
+  const frame = flatten(render()).find((node) => node.type === 'iframe')
+  assert.ok(frame, '响应回来后才建 iframe')
+  assert.equal(String(frame.props.srcDoc).includes('看板'), true)
+  assert.equal(frame.props.key, 'frame-0')
+  assert.equal(byClass(render(), 'dsc-overlay-center').length, 0, '加载遮罩撤掉')
 })
 
 test('助手工具没注册成功时，面板顶部说明原因（技能靠这些工具自动发布）', async (t) => {
@@ -915,6 +946,7 @@ test('看板页：页面一直不喊 ready 就自动重建 iframe；连续两次
   timers.tick(6_000)
   render()
   assert.ok(frame(), '重试后自动重建重新计数，一次超时不会直接到顶')
+  // 重试会重新打开、给新页面换一个新 iframe（失败态里没有框，所以 key 从 frame-2 直接升到 frame-3，再重建是 frame-4）
   assert.equal(key(), 'frame-3')
   assert.equal(noticeText(), 'RELOADED <pageUnresponsive.ready|1>')
 })
@@ -984,7 +1016,7 @@ test('看板页：页面喊了 ready 却不回执数据，同样重建 iframe；
   assert.equal(noticeText(), 'RELOADED <pageUnresponsive.ready|1>')
 })
 
-test('看板页：数据送到后请页面体检；量出来不对先重试一次，仍不对把事实写在提示条里；正常时什么都不显示', async (t) => {
+test('看板页：数据送到后请页面体检；量出来不对先重画再量一次，仍不对（或半秒没出帧）就重建 iframe；隐藏在后台不报；正常时什么都不显示', async (t) => {
   const timers = fakeTimers()
   const harness = setup(t, {
     timers,
@@ -996,6 +1028,7 @@ test('看板页：数据送到后请页面体检；量出来不对先重试一�
   const frame = () => flatten(render()).find((node) => node.type === 'iframe')
   const notices = () => byClass(render(), 'dsc-banner-warn')
   const healthAsks = () => frame().contentWindow.posted.filter((message) => message.type === 'dsh-vibeboard:health').length
+  const repaints = () => frame().contentWindow.posted.filter((message) => message.type === 'dsh-vibeboard:repaint').length
   const say = () => harness.emit('message', { source: frame().contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:ready', ack: true } })
   const ack = () => harness.emit('message', { source: frame().contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:ack', queryId: null } })
   const report = (extra) => harness.emit('message', { source: frame().contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:health', visibility: 'visible', viewport: { width: 800, height: 500 }, text: 120, nodes: 40, charts: 3, smallCharts: 0, frames: 30, ...extra } })
@@ -1014,23 +1047,29 @@ test('看板页：数据送到后请页面体检；量出来不对先重试一�
   assert.equal(healthAsks(), 1, '数据送到约 1.2 秒后请页面体检')
   assert.equal(notices().length, 0, '页面还没回话：不报')
 
+  // 页面在后台（隐藏）时量出来的「没内容」是正常的（后台页面不出帧），不算毛病：不提示、不重问
+  report({ visibility: 'hidden', text: 0, nodes: 0, frames: 0 })
+  timers.tick(5_000)
+  assert.equal(notices().length, 0, '隐藏在后台不报')
+  assert.equal(healthAsks(), 1, '隐藏也不重问')
+
   // 页面是活的、有内容：不显示任何提示
   report()
   timers.tick(5_000)
   assert.equal(notices().length, 0)
   assert.equal(healthAsks(), 1, '正常就不再问')
 
-  // 不对（比如脚本没渲染出内容）：先重问一次，仍不对才写提示
+  // 不对（比如脚本没渲染出内容）：先重画再量一次，仍不对就重建 iframe
   report({ text: 0, nodes: 0 })
   assert.equal(notices().length, 0, '第一次量出来不对先不报')
   timers.tick(1_200)
-  assert.equal(healthAsks(), 2, '再问一次')
+  assert.equal(healthAsks(), 2, '重画后再问一次')
+  assert.equal(repaints(), 1, '重试时先请页面重画一次')
   report({ text: 0, nodes: 0 })
-  assert.equal(notices().length, 1, '仍不对：写提示')
-  assert.ok(text(notices()[0]).startsWith('pageUnhealthy'), '提示里带体检结果')
-  assert.equal(frame().props.key, 'frame-0', '体检不重建 iframe')
+  assert.equal(frame().props.key, 'frame-1', '仍不对：重建 iframe（换 key）')
+  assert.ok(text(notices()[0]).startsWith('RELOADED <pageUnresponsive.health|1>'), '提示里说明页面刚刚被自动重载、原因「页面没有画出来」')
 
-  // 旧运行时不认体检请求：不回话就没有任何提示
+  // 重建后：旧运行时不认体检请求，不回话就没有提示（手动重载清掉提示条）
   byClass(render(), 'dsc-btn').find((node) => text(node) === 'reloadPage').props.onClick()
   render()
   say()
@@ -1199,17 +1238,16 @@ test('看板页：数据推给页面 1.5 秒后请页面拍照；回传的缩略
   assert.equal(previews().length, 1, '数据推完 1.5 秒发一次拍照请求')
   // resting 里多算的那一个是等页面喊 ready 的看门狗：ready 到达时已经撤掉，所以拍完比当初少一个
   assert.equal(timers.pending(), resting - 1, '拍照是一次性的：拍完只剩常驻的定时器（总览轮询、定时刷新、主题轮询）')
-  const sayReadyAgain = () => harness.emit('message', { source: frame.contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:ready' } })
-  // 面板这次挂载后的第一次 ready：主动请页面重画一遍（页面在后台时可能「活着却不画」，看门狗发现不了）。
-  // 两帧之后才发，所以拍照之后才轮到它；重画不推数据，也不触发拍照。
+  // 重画挂在 iframe 的 load 上，不在 ready 上：ready 时页面才解析到 <head>，页面自己的 onTheme / resize 监听还没注册，那时发消息没人听。
   const repaints = () => frame.contentWindow.posted.filter((message) => message.type === 'dsh-vibeboard:repaint').length
-  // 这一段前面已经 tick 过 1.5 秒（等拍照），两帧早就过了：重画已经发出去
-  assert.equal(repaints(), 1, '页面 ready 后请它重画一次')
-  assert.equal(previews().length, 1, '重画不推数据，不另触发拍照')
-  sayReadyAgain()
-  timers.tick(64)
+  assert.equal(repaints(), 0, '还没加载完不发重画')
+  frame.props.onLoad()
   mount(renderer, Page)
-  assert.equal(repaints(), 1, '同一次挂载里页面再喊 ready（比如看门狗重建过）不再重画')
+  timers.tick(149)
+  assert.equal(repaints(), 0, 'load 后等页面落定，150ms 才发')
+  timers.tick(1)
+  assert.equal(repaints(), 1, '页面加载 150ms 后请它重画一次')
+  assert.equal(previews().length, 1, '重画不推数据，不另触发拍照')
 
   // 页面回传：连同页面 hash 一起存；服务端存下之后刷新总览，卡片才有元信息
   shot()
@@ -1245,11 +1283,12 @@ test('看板页：数据推给页面 1.5 秒后请页面拍照；回传的缩略
   mount(reopened.renderer, Page2)
   await flush()
   const frame2 = flatten(mount(reopened.renderer, Page2)).find((node) => node.type === 'iframe')
-  // 新挂载的实例：页面 ready 后照样重画一次
+  // 新挂载的实例：页面加载完后照样重画一次
   const repaints2 = () => frame2.contentWindow.posted.filter((message) => message.type === 'dsh-vibeboard:repaint').length
   reopened.emit('message', { source: frame2.contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:ready' } })
-  reopened.timers.tick(64)
-  assert.equal(repaints2(), 1, '切回面板（新实例）后页面 ready：重画一次')
+  frame2.props.onLoad()
+  reopened.timers.tick(150)
+  assert.equal(repaints2(), 1, '切回面板（新实例）后页面加载完：重画一次')
   mount(reopened.renderer, Page2)
   reopened.timers.tick(1500)
   reopened.emit('message', { source: frame2.contentWindow, data: { source: 'dsh-vibeboard', type: 'dsh-vibeboard:preview', charts: [], kpis: [] } })

@@ -30,6 +30,8 @@ window.__ModuleLoader__.load({
     // 等 ready 放得宽（桌面端可能要新起一个渲染进程）；自动重建的次数有上限，到顶就换成带「重试」的失败态，不无限转圈。
     var HEALTH_DELAY = 1200;
     var HEALTH_SETTLE = 150;
+    // iframe 加载完（页面脚本都跑过了、监听也注册了）再等这么久请它重画一次：ready 时页面才刚解析到 <head>，那时发重画没人听。
+    var REPAINT_DELAY = 150;
     var READY_TIMEOUT_MS = 6000;
     var LOAD_TIMEOUT_MS = 2000;
     var ACK_TIMEOUT_MS = 5000;
@@ -94,9 +96,11 @@ window.__ModuleLoader__.load({
       "pageUnhealthy.viewport": "页面尺寸接近 0",
       "pageUnhealthy.empty": "页面脚本没有渲染出内容",
       "pageUnhealthy.charts": "图表容器尺寸为 0",
+      "pageUnhealthy.frozen": "页面半秒内一帧都没走",
       pageUnresponsive: "页面没有响应（{reason}），已自动重新加载 {count} 次仍未恢复",
       "pageUnresponsive.ready": "页面脚本没有启动",
       "pageUnresponsive.ack": "页面没有收到数据",
+      "pageUnresponsive.health": "页面没有画出来",
       pageError: "页面脚本报错：{error}",
       pageErrorAt: "（第 {line} 行）",
       dismiss: "关闭提示",
@@ -259,9 +263,11 @@ window.__ModuleLoader__.load({
       "pageUnhealthy.viewport": "the page has almost no size",
       "pageUnhealthy.empty": "the page script rendered nothing",
       "pageUnhealthy.charts": "chart containers have no size",
+      "pageUnhealthy.frozen": "no frame was drawn in half a second",
       pageUnresponsive: "The page is not responding ({reason}); reloaded it {count} time(s) without recovery",
       "pageUnresponsive.ready": "the page script never started",
       "pageUnresponsive.ack": "the page never received its data",
+      "pageUnresponsive.health": "the page did not paint",
       pageError: "Page script error: {error}",
       pageErrorAt: " (line {line})",
       dismiss: "Dismiss",
@@ -571,7 +577,7 @@ window.__ModuleLoader__.load({
 .dsc-viewmeta{font-size:12px;color:var(--dsw-alias-label-tertiary);line-height:1.4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dsc-viewactions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .dsc-stage{flex:1 1 auto;min-height:0;position:relative;background:var(--dsw-alias-bg-layer-1)}
-.dsc-stage iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.dsc-stage iframe{display:block;width:100%;height:100%;border:0;background:#fff;transform:translateZ(0);will-change:transform}
 .dsc-overlay-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 24px;font-size:13px;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1)}
 .dsc-overlay-text{max-width:72ch;line-height:1.6;text-align:center}
 .dsc-notices{position:static;flex:0 0 auto;padding:8px 14px 0}
@@ -2321,9 +2327,9 @@ window.__ModuleLoader__.load({
       var themeRef = React.useRef(theme);
       themeRef.current = theme;
       // frameKey：变了就换一个 iframe（= 重新加载页面）；pageNotice：自动重建过页面时挂一条提示（原因与次数），下次打开清掉。
-      var pair = React.useState({ status: "loading", error: "", refreshError: "", refreshing: false, lastAt: 0, result: null, srcdoc: "", pageError: "", pageErrorAt: "", pageNotice: "", frameKey: 0, downloading: false, downloadError: "", savedPath: "", downloadStarted: false });
+      var pair = React.useState({ status: "loading", error: "", refreshError: "", refreshing: false, lastAt: 0, result: null, srcdoc: "", pageError: "", pageErrorAt: "", pageNotice: "", frameKey: 0, frameShown: false, downloading: false, downloadError: "", savedPath: "", downloadStarted: false });
       var view = pair[0];
-      var patch = function (partial) { pair[1](function (prev) { return Object.assign({}, prev, partial); }); };
+      var patch = function (partial) { pair[1](function (prev) { return Object.assign({}, prev, typeof partial === "function" ? partial(prev) : partial); }); };
 
       // 看门狗。页面是一篇 srcdoc 交给沙箱 iframe 的，起来没起来宿主本来无从得知：页面脚本没启动、起了又卡死、
       // 渲染进程没接上，表现都是一片空白。所以每次换页面（srcdoc）后盯三件事——ready 到没到、load 后 ready 到没到、
@@ -2342,7 +2348,7 @@ window.__ModuleLoader__.load({
           if (!manual && live.reloads > MAX_AUTO_RELOAD) {
             // 不再重建：留在失败态，等用户点「重试」（重新打开 = 重新取页面、重新计数）。
             live.reloads = 0;
-            patch({ status: "error", refreshing: false, pageNotice: "", error: t("pageUnresponsive", { reason: reasonText, count: MAX_AUTO_RELOAD }) });
+            patch({ status: "error", refreshing: false, pageNotice: "", frameShown: false, error: t("pageUnresponsive", { reason: reasonText, count: MAX_AUTO_RELOAD }) });
             return;
           }
           live.ready = false;
@@ -2392,15 +2398,18 @@ window.__ModuleLoader__.load({
           clearTimeout(live.healthTimer);
         };
       }, []);
-      // 切回面板时主动重绘一次。面板卸载（切到别的会话）再挂回来，iframe 是全新的元素、页面会重新装；
-      // 但窗口在后台、或合成层没接上时，页面可能「活着却不画」——数据在、DOM 在、ready 和回执都正常，
-      // 看门狗看不出来。所以页面 ready 之后的头两帧各请它重画一遍（运行时按主题回调 + resize 重画），
+      // 请页面重画一次：等 iframe 加载完（页面脚本都跑过了、onTheme / resize 监听也注册了）再稍等一下发。
+      // 页面 ready 时才解析到 <head>，那时发重画，页面自己的监听还没注册，消息没人听——所以挂在 load 上而不是 ready 上。
       // 成本是一次重渲染，不查库、不重建 iframe。
-      var repaintOnReady = React.useRef(false);
-      React.useEffect(function () {
-        repaintOnReady.current = true;
-        return function () { repaintOnReady.current = false; };
+      var repaintTimer = React.useRef(0);
+      var scheduleRepaint = React.useCallback(function () {
+        clearTimeout(repaintTimer.current);
+        repaintTimer.current = setTimeout(function () {
+          if (!aliveRef.current || !live.ready) return;
+          postToFrame(frameRef.current, { type: REPAINT_MESSAGE });
+        }, REPAINT_DELAY);
       }, []);
+      React.useEffect(function () { return function () { clearTimeout(repaintTimer.current); }; }, []);
       // 就地改名：null = 没在编辑；否则 { vibeboardId, value, saving }。切换到别的看板时视为没在编辑。
       var renamePair = React.useState(null);
       var renaming = renamePair[0] && renamePair[0].vibeboardId === vibeboard.id ? renamePair[0] : null;
@@ -2561,7 +2570,11 @@ window.__ModuleLoader__.load({
               }
               if (result.lineOffsets) live.lineOffsets = result.lineOffsets;
               live.busy = false;
-              patch({ status: "ready", refreshing: false, lastAt: live.lastAt, result: result, srcdoc: result.srcdoc || "", pageNotice: "" });
+              // 每次拿到新页面都换一个 iframe（frameKey 递增）：不用「先在空 srcdoc 的框里起一页、再把大段 srcdoc 原地换掉」这种二次导航，
+              // 新建的框在面板布局稳定后一次性交给浏览器，杜绝 Electron 里导航好了却没画到屏幕上的空白。
+              patch(function (prev) {
+                return { status: "ready", refreshing: false, lastAt: live.lastAt, result: result, srcdoc: result.srcdoc || "", frameKey: result.srcdoc && prev.frameShown ? prev.frameKey + 1 : prev.frameKey, frameShown: true, pageNotice: "" };
+              });
             })
             .catch(function (error) {
               live.busy = false;
@@ -2572,7 +2585,7 @@ window.__ModuleLoader__.load({
                 open({ skipParams: true });
                 return;
               }
-              patch({ status: "error", error: messageOf(error), refreshing: false });
+              patch({ status: "error", error: messageOf(error), refreshing: false, frameShown: false });
             });
         },
         [vibeboard.id]
@@ -2604,8 +2617,16 @@ window.__ModuleLoader__.load({
               }
               if (result.lineOffsets) live.lineOffsets = result.lineOffsets;
               // 页面文件没变：不重载 iframe，只把新数据推给页面；变了：换 srcdoc，iframe load 后再推。
-              patch(result.srcdoc ? { srcdoc: result.srcdoc, refreshing: false, lastAt: live.lastAt, result: result, pageError: "", pageErrorAt: "", pageNotice: "" } : { refreshing: false, lastAt: live.lastAt, result: result });
-              if (!result.srcdoc) pushData(queryId);
+              patch(function (prev) {
+                return result.srcdoc
+                  ? { srcdoc: result.srcdoc, refreshing: false, lastAt: live.lastAt, result: result, pageError: "", pageErrorAt: "", pageNotice: "", frameKey: prev.frameKey + 1, frameShown: true }
+                  : { refreshing: false, lastAt: live.lastAt, result: result, frameShown: true };
+              });
+              if (!result.srcdoc) {
+                pushData(queryId);
+                // 点「刷新」时页面没换：推完数据再请它重画一次——用户要看到的不只是数据更新，还有页面本身重新画出来。
+                postToFrame(frameRef.current, { type: REPAINT_MESSAGE });
+              }
             })
             .catch(function (error) {
               var message = messageOf(error);
@@ -2674,9 +2695,9 @@ window.__ModuleLoader__.load({
       var nudgeFrame = React.useCallback(function () {
         var frame = frameRef.current;
         if (!frame || !frame.style) return;
-        var later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : function (fn) { setTimeout(fn, 16); };
         frame.style.width = "calc(100% - 1px)";
-        later(function () { later(function () { frame.style.width = ""; }); });
+        // 还原用 setTimeout：窗口在后台时 rAF 是挂起的，还原会卡在 99% 宽度上。
+        setTimeout(function () { frame.style.width = ""; }, 120);
       }, []);
       var scheduleHealth = React.useCallback(function () {
         clearTimeout(live.healthTimer);
@@ -2695,18 +2716,22 @@ window.__ModuleLoader__.load({
           : !(viewport.width >= 50 && viewport.height >= 50) ? "viewport"
           : !(report.text > 0) && !(report.nodes > 0) ? "empty"
           : report.charts > 0 && report.smallCharts === report.charts ? "charts"
+          : report.frames === 0 ? "frozen"
           : "";
         if (!problem) return;
-        // 还不对：再给一次机会（重画 + 重新量），仍不对就把事实写出来。
+        // 窗口在后台时页面本来就该停在那，不算毛病；回到前台时页面会收到自己的 visibilitychange 重画。
+        if (problem === "hidden") return;
+        // 还不对：再给一次机会（重画 + 重新量），仍不对就重建 iframe（和看门狗共用次数上限）。
         live.healthRetry = (live.healthRetry || 0) + 1;
         if (live.healthRetry <= 1) {
           nudgeFrame();
+          postToFrame(frameRef.current, { type: REPAINT_MESSAGE });
           live.healthTimer = setTimeout(function () {
             if (aliveRef.current) postToFrame(frameRef.current, { type: HEALTH_MESSAGE });
           }, HEALTH_DELAY);
           return;
         }
-        patch({ pageNotice: t("pageUnhealthy", { reason: t("pageUnhealthy." + problem), viewport: (viewport.width || 0) + "×" + (viewport.height || 0), text: report.text || 0, nodes: report.nodes || 0, charts: (report.charts || 0) + "/" + (report.smallCharts || 0), frames: report.frames }) });
+        reloadFrame("health");
       };
 
       // 页面里的运行时就绪后会打招呼：这时（以及 iframe load 时）补推数据与主题。
@@ -2723,16 +2748,6 @@ window.__ModuleLoader__.load({
               live.pageAcks = event.data.ack === true;
               pushData();
               pushTheme();
-              // 面板这次挂载期间第一次 ready：页面刚装好，主动请它重画一遍（见 repaintOnReady）。
-              if (repaintOnReady.current) {
-                repaintOnReady.current = false;
-                var later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : function (fn) { setTimeout(fn, 16); };
-                later(function () {
-                  later(function () {
-                    if (aliveRef.current) postToFrame(frameRef.current, { type: REPAINT_MESSAGE });
-                  });
-                });
-              }
             } else if (event.data.type === ACK_MESSAGE) {
               // 页面收到了数据：这一轮是健康的，自动重建重新计数。
               live.acked = true;
@@ -2906,8 +2921,11 @@ window.__ModuleLoader__.load({
                 h("span", { className: "dsc-overlay-text" }, t("vibeboardLoadFailed", { error: view.error })),
                 // 失败态不能是死胡同：重试就是重新打开（重新取页面与数据）。
                 h(Button, { variant: "outline", size: "sm", onClick: open }, t("retry")))
-            : h("iframe", {
-                // key 变了 React 就换一个新 iframe（= 重新加载页面），看门狗靠它自动重建。
+            : !view.result
+              // 打开请求回来之前只有一个空舞台 + 加载遮罩，不建 iframe：不能让空 srcdoc 的框先起一次再原地换内容，那在 Electron 里可能留下永远不刷新的白屏。
+              ? null
+              : h("iframe", {
+                // key 变了 React 就换一个新 iframe（= 重新加载页面）：新页面、看门狗重建、手动重载都靠它。
                 key: "frame-" + view.frameKey,
                 ref: frameRef,
                 title: t("iframeTitle", { name: vibeboard.name }),
@@ -2918,6 +2936,7 @@ window.__ModuleLoader__.load({
                   pushData();
                   pushTheme();
                   watch.current.loaded();
+                  scheduleRepaint();
                 },
               }),
           view.status === "loading" ? h("div", { className: "dsc-overlay-center" }, h(Spinner), t("loading")) : null

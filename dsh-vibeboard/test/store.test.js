@@ -54,7 +54,7 @@ async function workspace() {
   }
 }
 
-/** 运行时依赖的最小浏览器环境：`window` / `document.documentElement`。 */
+/** 运行时依赖的最小浏览器环境：`window` / `document` / 假定时器（运行时自己注册的 setInterval 不能在测试里跑真实时钟）。 */
 function fakeBrowser() {
   const root = {
     style: {
@@ -65,31 +65,91 @@ function fakeBrowser() {
       },
     },
     attrs: {},
+    children: [],
     setAttribute(key, value) {
       this.attrs[key] = value
+    },
+    appendChild(node) {
+      node.parentNode = root
+      root.children.push(node)
+      return node
     },
   }
   const listeners = {}
   const posted = []
+  const documentListeners = {}
+  const intervals = new Map()
+  let sequence = 0
+  const document = {
+    documentElement: root,
+    visibilityState: 'visible',
+    hidden: false,
+    createElement(tag) {
+      return {
+        tagName: String(tag).toUpperCase(),
+        style: {},
+        attrs: {},
+        setAttribute(key, value) {
+          this.attrs[key] = value
+        },
+      }
+    },
+    addEventListener(type, listener) {
+      ;(documentListeners[type] || (documentListeners[type] = [])).push(listener)
+    },
+    removeEventListener(type, listener) {
+      const list = documentListeners[type]
+      if (list) documentListeners[type] = list.filter((item) => item !== listener)
+    },
+  }
   const parent = { postMessage: (message) => posted.push(message) }
   const window = { parent, addEventListener: (type, listener) => (listeners[type] = listener) }
   return {
     window,
     root,
+    document,
     posted,
+    intervals,
     post: (message, source = parent) => listeners.message?.({ source, data: message }),
     emit: (type, event) => listeners[type]?.(event),
+    /** 模拟页面从后台回到前台（或切到后台）：改 visibilityState 并派发 visibilitychange。 */
+    showDocument(state) {
+      document.visibilityState = state
+      document.hidden = state === 'hidden'
+      ;(documentListeners.visibilitychange || []).slice().forEach((listener) => listener({ type: 'visibilitychange' }))
+    },
+    /** 触发运行时注册的 setInterval（按间隔找）。 */
+    tickInterval(ms) {
+      for (const entry of intervals.values()) if (entry.ms === ms) entry.fn()
+    },
+    setInterval(fn, ms) {
+      const id = ++sequence
+      intervals.set(id, { fn, ms })
+      return id
+    },
+    clearInterval(id) {
+      intervals.delete(id)
+    },
   }
 }
 
 /** 安装最小浏览器环境，返回卸载函数。 */
 function installBrowser(fake) {
-  const previous = { window: globalThis.window, document: globalThis.document }
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    setInterval: globalThis.setInterval,
+    clearInterval: globalThis.clearInterval,
+  }
   globalThis.window = fake.window
-  globalThis.document = { documentElement: fake.root }
+  globalThis.document = fake.document
+  globalThis.setInterval = fake.setInterval
+  globalThis.clearInterval = fake.clearInterval
   return () => {
     globalThis.window = previous.window
     globalThis.document = previous.document
+    globalThis.setInterval = previous.setInterval
+    globalThis.clearInterval = previous.clearInterval
   }
 }
 
@@ -363,6 +423,28 @@ test('vibeboardRuntime：注册即回调，只听父窗口消息，主题写到 
   assert.deepEqual(themes[themes.length - 1], ['y', 'light'], '主题原样，页面按当前颜色重画')
   assert.deepEqual(dispatched, ['resize'], '再派发一次 resize，监听它的图表会重量尺寸')
   assert.equal(fake.posted.length, 2, '重画不推数据也不回执')
+  // 重画先制造真实 paint damage：页面角落的 1×1 像素交替改色（后台时合成层停在旧状态，回前台第一帧必须重新光栅化）
+  const dot = fake.root.children[0]
+  assert.ok(dot && dot.attrs['data-dsh-vibeboard'] === 'paint-keepalive', '重画时挂出不可见的 1×1 像素')
+  assert.equal(dot.attrs['aria-hidden'], 'true')
+  assert.equal(dot.style.background, 'rgba(0,0,0,0.02)', '第一次重画改了颜色')
+  fake.post({ type: 'dsh-vibeboard:repaint' })
+  assert.equal(dot.style.background, 'rgba(0,0,0,0.01)', '每次重画换一种颜色')
+  assert.equal(fake.root.children.length, 1, '像素只建一个')
+  // 后台期间定时器照样给它换色
+  assert.equal(fake.intervals.size, 1, '运行时注册了一个 500ms 的看护定时器')
+  fake.showDocument('hidden')
+  fake.tickInterval(500)
+  assert.equal(dot.style.background, 'rgba(0,0,0,0.02)', '后台期间继续制造 damage')
+  fake.tickInterval(500)
+  assert.equal(dot.style.background, 'rgba(0,0,0,0.01)')
+  // 回到前台时页面重画一次（主题回调 + damage + resize）；切到后台不重画
+  const themesHidden = themes.length
+  fake.showDocument('hidden')
+  assert.equal(themes.length, themesHidden, '切到后台不重画')
+  fake.showDocument('visible')
+  assert.equal(themes.length, themesHidden + 1, '回到前台重画一次')
+  assert.equal(dot.style.background, 'rgba(0,0,0,0.02)')
   // 页面的主题回调里抛错：和切主题时一样转报给宿主面板（重画本身照常完成）
   api.onTheme(() => { throw new Error('重画炸了') })
   fake.post({ type: 'dsh-vibeboard:repaint' })
