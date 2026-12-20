@@ -19,7 +19,7 @@
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "category": "model",
       "icon": "https://raw.githubusercontent.com/skillpie/dsh-plugins/main/dsh-tokenbank/assets/icon-180.png",
       "screenshots": [
@@ -49,7 +49,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-remote-relay/icon.svg"
     },
     {
@@ -71,7 +71,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-skillpie/icon.svg"
     },
     {
@@ -82,16 +82,16 @@
       "tags": [
         "邮箱"
       ],
-      "downloads": 2595,
+      "downloads": 2632,
       "downloadsWindow": {
-        "start": "2026-11-17",
-        "end": "2026-12-16"
+        "start": "2026-11-18",
+        "end": "2026-12-17"
       },
-      "stars": 6,
+      "stars": 7,
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "npm-probe",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-skillpie-mail/icon.svg"
     },
     {
@@ -113,7 +113,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-datasource/icon.svg"
     },
     {
@@ -129,10 +129,10 @@
       ],
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-vibedraw",
-      "stars": 6,
+      "stars": 7,
       "enrichSource": "npm-probe",
       "version": "0.1.4",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-vibedraw/icon.svg",
       "screenshots": [
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-vibedraw/docs/screenshots/panel-overview.jpg?v=a56e0725ebcb",
@@ -140,10 +140,10 @@
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-vibedraw/docs/screenshots/domain-model-template.jpg?v=53d115115ee4",
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-vibedraw/docs/screenshots/mindmap-template.jpg?v=939c707cc97f"
       ],
-      "downloads": 1296,
+      "downloads": 1368,
       "downloadsWindow": {
-        "start": "2026-11-17",
-        "end": "2026-12-16"
+        "start": "2026-11-18",
+        "end": "2026-12-17"
       }
     },
     {
@@ -168,7 +168,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-gitx@0.2.2/icon.svg"
     },
     {
@@ -192,7 +192,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18"
+      "enrichedAt": "2026-12-19"
     },
     {
       "package": "dsh-termbar",
@@ -213,7 +213,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-termbar/icon.svg"
     },
     {
@@ -235,7 +235,7 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18",
+      "enrichedAt": "2026-12-19",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-project-report/icon.svg"
     },
     {
@@ -259,8 +259,8 @@
         "end": "2026-12-17"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-18"
+      "enrichedAt": "2026-12-19"
     }
   ],
-  "updated": "2026-12-18"
+  "updated": "2026-12-19"
 }
