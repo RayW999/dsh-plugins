@@ -82,12 +82,12 @@
       "tags": [
         "邮箱"
       ],
-      "downloads": 2662,
+      "downloads": 2667,
       "downloadsWindow": {
-        "start": "2026-11-19",
-        "end": "2026-12-18"
+        "start": "2026-11-20",
+        "end": "2026-12-19"
       },
-      "stars": 7,
+      "stars": 8,
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "npm-probe",
@@ -129,7 +129,7 @@
       ],
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-vibedraw",
-      "stars": 7,
+      "stars": 8,
       "enrichSource": "npm-probe",
       "version": "0.1.4",
       "enrichedAt": "2026-12-20",
@@ -140,10 +140,10 @@
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-vibedraw/docs/screenshots/domain-model-template.jpg?v=53d115115ee4",
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-vibedraw/docs/screenshots/mindmap-template.jpg?v=939c707cc97f"
       ],
-      "downloads": 1410,
+      "downloads": 1437,
       "downloadsWindow": {
-        "start": "2026-11-19",
-        "end": "2026-12-18"
+        "start": "2026-11-20",
+        "end": "2026-12-19"
       }
     },
     {
