@@ -87,7 +87,7 @@
         "start": "2026-11-20",
         "end": "2026-12-19"
       },
-      "stars": 8,
+      "stars": 9,
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "npm-probe",
@@ -129,7 +129,7 @@
       ],
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-vibedraw",
-      "stars": 8,
+      "stars": 9,
       "enrichSource": "npm-probe",
       "version": "0.1.4",
       "enrichedAt": "2026-12-20",
