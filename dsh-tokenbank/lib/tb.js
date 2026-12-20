@@ -249,11 +249,6 @@ export const portalModels = async (baseUrl, sessionToken) => {
   return Array.isArray(data) ? data : (data?.groups ?? [])
 }
 
-/** GET /wordcoin/market — 词元现价(price_nano_usd_per_wc)。 */
-export const checkinStatus = (baseUrl, sessionToken) => call(baseUrl, '/checkin/status', { sessionToken })
-
-export const doCheckin = (baseUrl, sessionToken) => call(baseUrl, '/checkin', { method: 'POST', sessionToken })
-
 /** POST /feedback — 提交用户反馈:type 取 bug|feature|experience|other,content 1~2000 字;提交人身份由门户从会话补齐。 */
 export const submitFeedback = (baseUrl, sessionToken, type, content) =>
   call(baseUrl, '/feedback', { method: 'POST', sessionToken, body: { type: String(type), content: String(content) } })

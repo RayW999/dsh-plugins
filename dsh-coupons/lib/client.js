@@ -194,7 +194,7 @@ window.__ModuleLoader__.load({
     };
     const en = {
       sidebarLabel: "Coupons",
-      title: "ShenQuanPai",
+      title: "WeCoupons",
       subtitle: "Coupon butler in your WeChat list",
       heroTitle1: "Your WeChat",
       heroTitle2: "coupon",
@@ -239,7 +239,7 @@ window.__ModuleLoader__.load({
       phonePayTitle: "Wallet deposit notice",
       phonePaySub: "Deposited to WeChat wallet",
       phonePayDetail1: "From",
-      phonePayDetail1Value: "ShenQuanPai",
+      phonePayDetail1Value: "WeCoupons",
       phonePayDetail2: "Method",
       phonePayDetail2Value: "Merchant transfer",
       phonePayDetail3: "Time",
@@ -256,14 +256,14 @@ window.__ModuleLoader__.load({
       phoneInputPlaceholder: "Hold to talk",
       phonePreviewLabel: "WeChat chat preview",
       close: "Close",
-      loginModalTitle: "Sign in to ShenQuanPai",
+      loginModalTitle: "Sign in to WeCoupons",
       loginCopying: "Copying sign-in link…",
       loginCopiedHint: "Tried to open the sign-in page in your browser; the link was also copied to the clipboard.",
       loginCopyFailedHint: "Automatic copy failed. Select the link below and copy it to your browser.",
       copyLoginLink: "Copy link",
       openLoginPage: "Open sign-in page",
       loginModalNote: "If the button does not open a window, paste the link above into your browser. After signing in, follow the prompts on the homepage to bind WeChat ClawBot.",
-      loginTitle: "Sign in to ShenQuanPai",
+      loginTitle: "Sign in to WeCoupons",
       loginSub: "Use WeChat on your computer for quick sign-in; new WeChat users get a SkillPie account automatically",
       wxLogin: "Log in to Weixiaoquan",
       loginStep1Title: "① Sign in",
@@ -653,15 +653,32 @@ img.cpn-promoThumb{cursor:zoom-in}
       }
     }
 
-    /* ── 侧栏图标（票券轮廓 + 虚线撕口） ───────────────────────────── */
+    /* ── 侧栏图标（与 icon.svg 同款：会聊天的券） ─────────────────── */
+
+    const GLYPH_TICKET = "M8.5 5H27a5 5 0 0 1 5 5v4.2a3 3 0 0 0 0 6V23a5 5 0 0 1-5 5h-8.5C15.8 30.8 11 32.7 5 33.5c2.8-2 4.7-3.7 5.5-5.5H8.5a5 5 0 0 1-5-5v-2.8a3 3 0 0 0 0-6V10a5 5 0 0 1 5-5Z";
 
     function Glyph(props) {
       const size = (props && props.size) || 18;
       return h(
         "svg",
-        { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
-        h("path", { d: "M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z" }),
-        h("path", { d: "M14 6v2.5M14 11v2M14 15.5V18", strokeDasharray: "1.5 2.5" }),
+        { width: size, height: size, viewBox: "0 0 36 36", fill: "none", "aria-hidden": true },
+        h("path", { d: GLYPH_TICKET, fill: "currentColor", opacity: ".12" }),
+        h("path", { d: GLYPH_TICKET, stroke: "currentColor", strokeWidth: 2.2, strokeLinejoin: "round" }),
+        h(
+          "g",
+          { fill: "currentColor", opacity: ".58" },
+          ...[9.5, 12.6, 15.7, 18.8, 21.9, 25].map((cy) => h("circle", { cx: 23.1, cy, r: ".55", key: cy })),
+        ),
+        h("circle", { cx: 12.3, cy: 14.5, r: 1.45, fill: "currentColor" }),
+        h("circle", { cx: 18.2, cy: 14.5, r: 1.45, fill: "currentColor" }),
+        h("path", { d: "M12.7 18.1c.9 1.9 2.3 2.8 3.9 2.8 1.7 0 3.1-.9 4-2.8", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" }),
+        h(
+          "g",
+          { stroke: "currentColor", strokeWidth: 1.55, strokeLinecap: "round", strokeLinejoin: "round" },
+          h("path", { d: "M25.3 11.4 27.2 14.8l1.8-3.4" }),
+          h("path", { d: "M27.2 14.8V21" }),
+          h("path", { d: "M25.5 16.6h3.4M25.5 18.9h3.4" }),
+        ),
       );
     }
 
@@ -709,26 +726,74 @@ img.cpn-promoThumb{cursor:zoom-in}
       );
     }
 
-    /* 官网同款彩色 Logo:绿渐变圆角方块 + 白「券」字,仅用于页头。 */
+    /* 官网同款 Logo：会聊天的券（聊天票券 + ClawBot 双眼），仅用于页头。 */
     function BrandLogo({ size = 22 }) {
       const id = "dsh-coupons-logo";
       return h(
         "svg",
-        { width: size, height: size, viewBox: "0 0 64 64", fill: "none", "aria-hidden": true, style: { display: "block", flex: "none" } },
+        { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": true, style: { display: "block", flex: "none" } },
         h(
           "defs",
           null,
           h(
             "linearGradient",
-            { id: `${id}-g`, x1: "0%", y1: "0%", x2: "100%", y2: "100%" },
-            h("stop", { offset: "0%", stopColor: "#4ce08a" }),
-            h("stop", { offset: "52%", stopColor: "#07c160" }),
-            h("stop", { offset: "100%", stopColor: "#049a4c" }),
+            { id: `${id}-bg`, x1: 120, y1: 60, x2: 930, y2: 980, gradientUnits: "userSpaceOnUse" },
+            h("stop", { offset: 0, stopColor: "#22CA7C" }),
+            h("stop", { offset: 0.48, stopColor: "#0CA562" }),
+            h("stop", { offset: 1, stopColor: "#077C4D" }),
+          ),
+          h(
+            "radialGradient",
+            { id: `${id}-glow`, cx: 0, cy: 0, r: 1, gradientUnits: "userSpaceOnUse", gradientTransform: "translate(200 130) rotate(38) scale(660 600)" },
+            h("stop", { offset: 0, stopColor: "#9BF8C6", stopOpacity: 0.42 }),
+            h("stop", { offset: 1, stopColor: "#9BF8C6", stopOpacity: 0 }),
+          ),
+          h(
+            "filter",
+            { id: `${id}-shadow`, x: "-15%", y: "-15%", width: "130%", height: "150%" },
+            h("feDropShadow", { dx: 0, dy: 22, stdDeviation: 22, floodColor: "#033D25", floodOpacity: 0.32 }),
+          ),
+          h(
+            "mask",
+            { id: `${id}-bubble`, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 1024, height: 1024 },
+            h("rect", { x: 186, y: 216, width: 652, height: 518, rx: 118, fill: "#fff" }),
+            h("path", { d: "M300 700C286 760 250 808 184 846C300 844 392 812 468 734Z", fill: "#fff" }),
+            h("circle", { cx: 186, cy: 438, r: 46, fill: "#000" }),
+            h("circle", { cx: 838, cy: 438, r: 46, fill: "#000" }),
           ),
         ),
-        h("rect", { width: 64, height: 64, rx: 15, fill: `url(#${id}-g)` }),
-        h("ellipse", { cx: 20, cy: 13, rx: 18, ry: 10, fill: "#ffffff", opacity: 0.28 }),
-        h("text", { x: 32, y: 46, fontSize: 38, fontFamily: "'PingFang SC','Microsoft YaHei',sans-serif", fontWeight: 700, fill: "#fff", textAnchor: "middle" }, "券"),
+        h("rect", { width: 1024, height: 1024, rx: 232, fill: `url(#${id}-bg)` }),
+        h("rect", { width: 1024, height: 1024, rx: 232, fill: `url(#${id}-glow)` }),
+        h(
+          "g",
+          { transform: "rotate(-4 512 512)" },
+          h(
+            "g",
+            { filter: `url(#${id}-shadow)` },
+            h(
+              "g",
+              { mask: `url(#${id}-bubble)` },
+              h("rect", { x: 186, y: 216, width: 652, height: 518, rx: 118, fill: "#FFF8E9" }),
+              h("path", { d: "M300 700C286 760 250 808 184 846C300 844 392 812 468 734Z", fill: "#FFF8E9" }),
+            ),
+          ),
+          h("circle", { cx: 366, cy: 404, r: 31, fill: "#0A5B3D" }),
+          h("circle", { cx: 488, cy: 404, r: 31, fill: "#0A5B3D" }),
+          h("path", { d: "M362 478C390 514 464 514 492 478", fill: "none", stroke: "#0A5B3D", strokeWidth: 30, strokeLinecap: "round" }),
+          h(
+            "g",
+            { fill: "#0B8D5A", opacity: 0.55 },
+            [300, 344, 388, 432, 476, 520, 564, 608, 652].map((cy) => h("circle", { key: cy, cx: 653, cy, r: 8 })),
+          ),
+          h(
+            "g",
+            { fill: "none", stroke: "#FF7657", strokeWidth: 21, strokeLinecap: "round", strokeLinejoin: "round" },
+            h("path", { d: "M707 380L746 446L785 380" }),
+            h("path", { d: "M746 446V544" }),
+            h("path", { d: "M712 474H780" }),
+            h("path", { d: "M712 508H780" }),
+          ),
+        ),
       );
     }
 

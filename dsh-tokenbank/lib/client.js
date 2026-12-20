@@ -264,6 +264,8 @@ window.__ModuleLoader__.load({
       nextPage: '下一页',
       tradingClosed: '交易未开放',
       tradingCalibrating: '行情校准中，暂不可交易',
+      buyClosed: '买入暂未开放',
+      buyClosedDetail: '平台整改中，暂时关闭交易，卖出词元不受影响。',
       loadFail: '行情加载失败，点此重试',
       balanceRemainder: '持仓不足最低卖出数量，无法卖出',
       // 词元交易排行榜(交易弹窗右栏):按成交额(买入额 + 卖出额)统计,不展示盈亏;文案口径与门户一致
@@ -521,6 +523,8 @@ window.__ModuleLoader__.load({
       nextPage: 'Next',
       tradingClosed: 'Trading unavailable',
       tradingCalibrating: 'Calibrating — trading paused',
+      buyClosed: 'Buying temporarily closed',
+      buyClosedDetail: 'The platform is under review. Buying is temporarily closed; selling tokens is unaffected.',
       loadFail: 'Failed to load market data — click to retry',
       balanceRemainder: 'Position is below the minimum sellable amount',
       // Trading leaderboard (right column of the trading sheet): ranked by volume (buy + sell), no profit figures; wording mirrors the portal
@@ -2343,6 +2347,7 @@ window.__ModuleLoader__.load({
         case 'insufficient_wc_balance': return pageT('sellMax').replace('{max}', tradeMt(Number(data.balance_nano_wc) || 0))
         case 'insufficient_usd_balance': return pageT('insufficientUsd')
         case 'trading_disabled': return pageT('tradingDisabledDetail')
+        case 'buy_disabled': return pageT('buyClosedDetail')
         case 'calibrating': return pageT('tradingCalibrating')
         default: return String(e && e.message || e)
       }
@@ -2358,6 +2363,8 @@ window.__ModuleLoader__.load({
       var price = tradePx(quote) // 内部词元价值空间
       var usdBalance = Number(props.usdBalance) || 0
       var maxBuy = account && account.limits && Number(account.limits.max_buy_nano_usd) || Infinity
+      // 缺省 true 兼容尚未返回 buy_open 的旧后端；新后端 false 时仅关闭买入。
+      var buyOpen = !(account && account.limits && account.limits.buy_open === false)
       var MIN_BUY = 1e7 // $0.01，与后端 MinBuyNanoUSD 一致
       var budget = Math.min(isFinite(maxBuy) ? maxBuy : Infinity, usdBalance > 0 ? usdBalance : Infinity)
       if (!isFinite(budget)) budget = 0
@@ -2376,6 +2383,7 @@ window.__ModuleLoader__.load({
         if (v >= MIN_BUY) amountText[1]((v / 1e9).toFixed(2))
       }
       var submit = async function () {
+        if (!buyOpen) { err[1](pageT('buyClosedDetail')); return }
         if (!(amountNano >= MIN_BUY) || buyErr !== '') { err[1](buyErr || pageT('lotInvalid')); return }
         busy[1](true); err[1]('')
         try {
@@ -2837,6 +2845,7 @@ window.__ModuleLoader__.load({
       var up = chg != null && chg >= 0
       var tradingEnabled = !!(market && market.trading && market.trading.enabled)
       var tradingOpen = !!(account && account.limits && account.limits.trading_open) || (market && market.trading && market.trading.sample_gate_pass)
+      var buyOpen = tradingOpen && !(account && account.limits && account.limits.buy_open === false)
       var usdBalance = data[0] && data[0].status && data[0].status.account && Number(data[0].status.account.balance_nano_usd) || 0
       var balanceWc = account ? Number(account.balance_nano_wc) || 0 : 0
       // 盈亏按美元口径展示：市值 − 成本（与官网一致），正红负绿。
@@ -2879,6 +2888,7 @@ window.__ModuleLoader__.load({
             h('div', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary, #888)', marginBottom: 12 } }, pageT('tradingIntro')),
             !tradingEnabled ? h('div', { style: { marginBottom: 10, padding: '8px 12px', borderRadius: 8, fontSize: 12, background: 'rgba(208,48,80,0.08)', color: '#d03050' } }, pageT('tradingClosed'))
               : !tradingOpen ? h('div', { style: { marginBottom: 10, padding: '8px 12px', borderRadius: 8, fontSize: 12, background: 'rgba(178,106,0,0.08)', color: '#b26a00' } }, pageT('tradingCalibrating'))
+              : !buyOpen ? h('div', { style: { marginBottom: 10, padding: '8px 12px', borderRadius: 8, fontSize: 12, background: 'rgba(178,106,0,0.08)', color: '#b26a00' } }, pageT('buyClosedDetail'))
               : null),
           // 主体:左栏(价格 / 持仓 左右两卡 + 下面的实时行情) + 右栏(交易排行榜,300px);排行榜关闭后只剩左栏,占满整行
           h('div', {
@@ -2897,8 +2907,8 @@ window.__ModuleLoader__.load({
                     h('span', { style: { fontSize: 13, fontWeight: 700 } }, pageT('priceNow')),
                     h('div', { style: { display: 'flex', gap: 6, flex: 'none' } },
                       h('button', {
-                        type: 'button', disabled: !tradingEnabled,
-                        style: Object.assign({}, primaryButtonStyle, { height: 26, padding: '0 12px', fontSize: 12, whiteSpace: 'nowrap', opacity: tradingEnabled ? 1 : 0.5 }),
+                        type: 'button', disabled: !tradingEnabled || !buyOpen,
+                        style: Object.assign({}, primaryButtonStyle, { height: 26, padding: '0 12px', fontSize: 12, whiteSpace: 'nowrap', opacity: tradingEnabled && buyOpen ? 1 : 0.5 }),
                         onClick: function () { tbStore.set({ tradeView: 'buy' }) },
                       }, pageT('buy')),
                       h('button', {

@@ -35,6 +35,7 @@ A collection of plugins for [DeepSeek Harness](https://github.com/deepseek-ai/de
 | [dsh-tokenbank](./dsh-tokenbank) · [npm](https://www.npmjs.com/package/dsh-tokenbank) | **TokenBank Free Models**: free models in one click, auto-updated with zero config; register for a free API key with $5 credit, token trading, daily check-in, share-to-earn tokens and credential deposits |
 | [dsh-featured](./dsh-featured) · [npm](https://www.npmjs.com/package/dsh-featured) | **Featured Plugins**: a "Featured" tab in DSH's plugin page — browse, search and install the best community plugins in one click |
 | [dsh-webkit](./dsh-webkit) · [npm](https://www.npmjs.com/package/dsh-webkit) | **Web Toolbox**: an element picker for the right-sidebar browser — click a webpage element and it lands in your conversation draft |
+| [dsh-coupons](./dsh-coupons) · [npm](https://www.npmjs.com/package/dsh-coupons) | **WeCoupons**: a WeChat ClawBot coupon assistant in the DSH sidebar — send product links, Taobao token codes or product names to find hidden coupons and rebates, track orders and points automatically, and redeem points to WeChat Wallet |
 
 > Not sure where to start? Install [dsh-featured](./dsh-featured) first and browse the whole community catalog from the plugin page.
 

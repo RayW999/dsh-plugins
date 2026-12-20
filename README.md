@@ -35,6 +35,7 @@
 | [dsh-tokenbank](./dsh-tokenbank) · [npm](https://www.npmjs.com/package/dsh-tokenbank) | **TokenBank 免费模型**：一键使用免费模型，自动更新无须配置；注册领免费 APIKey 送 $5 体验金，TOKEN「炒股」、每日签到、分享领TOKEN、凭证托管 |
 | [dsh-featured](./dsh-featured) · [npm](https://www.npmjs.com/package/dsh-featured) | **精选插件**：官方插件页新增「精选插件」板块，逛、搜、一键安装社区好插件 |
 | [dsh-webkit](./dsh-webkit) · [npm](https://www.npmjs.com/package/dsh-webkit) | **网页工具箱**：右侧栏浏览器里的元素拾取器，点选网页元素直接送进对话草稿 |
+| [dsh-coupons](./dsh-coupons) · [npm](https://www.npmjs.com/package/dsh-coupons) | **微小券**：DSH 侧栏里的微信 ClawBot 查券助手——发商品链接、淘口令或商品名查隐藏优惠券和返利，订单自动同步攒积分，满 100 积分可兑换到微信零钱 |
 
 > 不知道装哪个？先装 [dsh-featured](./dsh-featured)，打开插件页就能逛遍社区精选、一键安装。
 

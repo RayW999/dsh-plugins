@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "AI Coupons Assistant",
-    "description": "Bind a WeChat ClawBot by QR code: the bot receives your WeChat messages and replies with a welcome message; coupon lookup and rebate queries come later."
+    "title": "WeCoupons",
+    "description": "A WeChat ClawBot coupon assistant in the DSH sidebar: recommendations, orders, points, and cash-out to WeChat Wallet."
   }
 }

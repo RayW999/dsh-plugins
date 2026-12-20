@@ -1,7 +1,7 @@
 {
   "name": "dsh-coupons",
-  "version": "0.2.0",
-  "description": "查券助手面板：管理独立部署在服务器上的微信查券机器人（扫码绑定、欢迎语、日志），机器人本体 24/7 在服务端运行",
+  "version": "0.2.1",
+  "description": "微小券：DSH 侧栏里的微信 ClawBot 查券助手，查看好物推荐、订单与积分，支持积分兑换到微信零钱",
   "type": "module",
   "license": "MIT",
   "author": "鹿Sir <Jensvn@qq.com>",
@@ -35,7 +35,10 @@
     "lib",
     "locale",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "screenshots.json",
+    "assets",
+    "docs"
   ],
   "engines": {
     "node": ">=22.13",

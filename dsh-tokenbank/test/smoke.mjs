@@ -215,7 +215,7 @@ const portal = createServer((req, res) => {
       total_sold_nano_wc: 112_996_660_000_000, realized_pnl_nano_usd: 1_870_000_000,
       quote_micros: 907842, price_nano_usd_per_wc: 1101681,
       avg_buy_price_nano_usd_per_wc: 1_101_700, pnl_nano_wc: 24_060_000_000, pnl_percent_micros: 1100,
-      pnl_nano_usd: 24_060_000, limits: { max_buy_nano_usd: 5_000_000_000, par_mode: false, trading_open: true },
+      pnl_nano_usd: 24_060_000, limits: { max_buy_nano_usd: 5_000_000_000, par_mode: false, trading_open: true, buy_open: true },
     })
     return
   }

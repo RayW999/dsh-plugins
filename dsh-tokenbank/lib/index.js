@@ -453,14 +453,6 @@ async function dispatch(ctx, state, cfg, body) {
       const identity = await requireLive()
       return { ok: true, config: await tb.rechargeConfig(baseUrl, identity.sessionToken) }
     }
-    case 'checkin-status': {
-      const identity = await requireLive()
-      return { ok: true, checkin: await tb.checkinStatus(baseUrl, identity.sessionToken) }
-    }
-    case 'checkin-do': {
-      const identity = await requireLive()
-      return { ok: true, checkin: await tb.doCheckin(baseUrl, identity.sessionToken) }
-    }
     case 'feedback-submit': {
       const identity = await requireLive()
       const content = String(body.content ?? '').trim()
