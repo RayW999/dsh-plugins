@@ -608,12 +608,12 @@ const dialogText = textOf(dialog)
 for (const expected of ['解锁技能', 'Diagram', '299', '当前余额', '500', '购后余额', '201', '白金会员可免费下载此技能']) {
   assert.ok(dialogText.includes(expected), `解锁弹窗应包含「${expected}」,实际:${dialogText}`)
 }
-assert.ok(buttonNamed(dialog, '确认解锁') && buttonNamed(dialog, '去开通'), '有「确认解锁」与会员引导「去开通」')
+assert.ok(buttonNamed(dialog, '开通白金会员 ¥99/年免费下载') && buttonNamed(dialog, '仍用 299 积分解锁'), '会员优先主动作 + 仍用积分解锁次动作')
 assert.ok(!buttonNamed(dialog, '去充值'), '余额够时不出现「去充值」')
 assert.equal(storage.has('dsh-skillpie.flow'), false, '登录流程结束清掉记录')
 assert.ok(buttonNamed(tree, 'Jensen') && !buttonNamed(tree, '退出登录'), '登录成功:昵称出现,下拉收起')
 
-buttonNamed(dialog, '确认解锁').props.onClick()
+buttonNamed(dialog, '仍用 299 积分解锁').props.onClick()
 tree = await frame(Component)
 const purchase = callsOf('purchase').at(-1)
 assert.deepEqual([purchase.id, purchase.name], ['2', 'diagram'], '确认 → 宿主 purchase(带技能 id)')
@@ -648,9 +648,9 @@ tree = await frame(Component)
 dialog = dialogs(tree)[0]
 assert.ok(dialog, '已登录买付费 → 直接弹解锁确认')
 assert.ok(textOf(dialog).includes('积分不足,还差 99 积分'), '本地余额不够:算出差额')
-assert.equal(buttonNamed(dialog, '确认解锁').props.disabled, true, '积分不足时禁用「确认解锁」')
+assert.equal(buttonNamed(dialog, '确认解锁'), undefined, '会员优先时不再显示旧「确认解锁」按钮')
 assert.ok(buttonNamed(dialog, '去充值'), '引导去充值')
-assert.ok(textOf(dialog).includes('白金会员可免费下载此技能') && buttonNamed(dialog, '去开通'), '会员引导条(199 分 → 白金)')
+assert.ok(textOf(dialog).includes('白金会员可免费下载此技能') && buttonNamed(dialog, '开通白金会员 ¥99/年免费下载') && !buttonNamed(dialog, '仍用 199 积分解锁'), '会员引导条(199 分 → 白金)且积分不足时不给积分解锁')
 // 取消:不扣积分,卡片回到待解锁
 buttonNamed(dialog, '取消').props.onClick()
 tree = await frame(Component)
@@ -666,7 +666,7 @@ assert.ok(textOf(dialogs(tree)[0]).includes('积分充值'), '「去充值」打
 closePay(); tree = await frame(Component)
 assert.equal(dialogs(tree).length, 0)
 buttonNamed(dbmateCard(), '199积分').props.onClick(); tree = await frame(Component)
-buttonNamed(dialogs(tree)[0], '去开通').props.onClick(); tree = await frame(Component)
+buttonNamed(dialogs(tree)[0], '开通白金会员 ¥99/年免费下载').props.onClick(); tree = await frame(Component)
 const memberDialog = dialogs(tree)[0]
 assert.ok(textOf(memberDialog).includes('高级会员') && textOf(memberDialog).includes('一次开通，全年无忧'), '「去开通」打开会员弹窗')
 assert.equal(findAll(memberDialog, (n) => n.props?.['data-tier'] === 'PLATINUM')[0]?.props['aria-checked'], 'true', '预选能覆盖此技能的档位')
@@ -680,13 +680,19 @@ tree = await frame(Component)
 const meBefore = callsOf('me').length
 buttonNamed(dbmateCard(), '199积分').props.onClick(); tree = await frame(Component)
 dialog = dialogs(tree)[0]
-assert.equal(buttonNamed(dialog, '确认解锁').props.disabled, false, '按本地余额可以确认')
-buttonNamed(dialog, '确认解锁').props.onClick(); tree = await frame(Component)
+assert.equal(buttonNamed(dialog, '仍用 199 积分解锁').props.disabled, false, '按本地余额可以确认')
+buttonNamed(dialog, '仍用 199 积分解锁').props.onClick(); tree = await frame(Component)
 assert.ok(callsOf('me').length > meBefore, '积分不足 → 重取账户')
 assert.equal(dialogs(tree).length, 1, '弹窗留着')
 assert.ok(textOf(dialogs(tree)[0]).includes('积分不足,还差 79 积分'), '按站点余额(120)算差额')
 scenario.purchaseError = null
-buttonNamed(dialogs(tree)[0], '确认解锁').props.onClick(); tree = await frame(Component)
+// 余额不足态只能充值/开会员:取消后充值到账再重开弹窗用积分解锁
+buttonNamed(dialogs(tree)[0], '取消').props.onClick(); tree = await frame(Component)
+scenario.user = { ...scenario.user, skillPoints: 199 }
+unmount()
+tree = await frame(Component)
+buttonNamed(dbmateCard(), '199积分').props.onClick(); tree = await frame(Component)
+buttonNamed(dialogs(tree)[0], '仍用 199 积分解锁').props.onClick(); tree = await frame(Component)
 assert.ok(stripText(tree).includes('已解锁并安装「Dbmate」'), '余额够了解锁成功')
 assert.deepEqual(scenario.installed, ['grill', 'diagram', 'dbmate'])
 // 已安装视图里的「更新」拿不到 id:被拒后补查详情,再按真实价格弹解锁确认(购后余额 0 → 不够)
@@ -965,9 +971,9 @@ tree = await frame(Component)
   assert.equal(callsOf('open-external').length, openExternalBefore, '入口不再让宿主打开官网')
 }
 // 开通会员:弹窗 → 档位来自站点 → 选档下单 → 页内显示站点签发的二维码 → 轮询到 PAID 刷新账户并提示
-scenario.membership = { level: null, active: false, downloadQuota: 5, downloadUsedToday: 0, tiers: [
-  { tier: 'GOLD', label: '黄金会员', price: 49, originalPrice: 99, cloneQuota: 20, downloadQuota: 20, agentGrant: false },
-  { tier: 'PLATINUM', label: '白金会员', price: 99, originalPrice: 199, cloneQuota: 99, downloadQuota: 99, agentGrant: true },
+scenario.membership = { level: null, active: false, maxPrice: null, downloadQuota: 5, downloadUsedToday: 0, tiers: [
+  { tier: 'GOLD', label: '黄金会员', price: 49, originalPrice: 99, maxPrice: 100, downloadQuota: 20, agentGrant: false },
+  { tier: 'PLATINUM', label: '白金会员', price: 99, originalPrice: 199, maxPrice: 300, downloadQuota: 99, agentGrant: true },
   { tier: 'DIAMOND', label: '钻石会员', price: 199, originalPrice: 399, cloneQuota: null, downloadQuota: null, maxPrice: null, agentGrant: true },
 ] }
 buttons(findAll(tree, (n) => hasClass(n, 'dsh-skillpie-wallet'))[0])[0].props.onClick()
@@ -1470,8 +1476,9 @@ assert.equal(focusListeners.size, 0)
   assert.ok(unlockButton, '付费技能在快捷详情里给积分解锁按钮')
   unlockButton.props.onClick()
   tree = await frame(OverlayHost)
-  assert.ok(textOf(tree).includes('确认解锁'), 'NEED_PURCHASE → 登录态够 → 弹解锁确认')
-  const confirm = buttonNamed(tree, '确认解锁')
+  tree = await frame(OverlayHost)
+  assert.ok(textOf(tree).includes('仍用 199 积分解锁') && textOf(tree).includes('开通白金会员 ¥99/年免费下载'), 'NEED_PURCHASE → 登录态够 → 弹会员优先解锁确认')
+  const confirm = buttonNamed(tree, '仍用 199 积分解锁')
   confirm.props.onClick()
   tree = await frame(OverlayHost)
   assert.equal(scenario.purchased, true, '解锁确认真的下了购买单')

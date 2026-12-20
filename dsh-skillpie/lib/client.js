@@ -157,12 +157,14 @@ window.__ModuleLoader__.load({
       buyRecharge: '去充值',
       buyMemberHint: '{tier}可免费下载此技能',
       buyMemberGo: '去开通',
+      buyMemberPrimary: '开通{tier} ¥{price}/年免费下载',
+      buyUsePoints: '仍用 {price} 积分解锁',
       buyConfirm: '确认解锁',
       buyConfirming: '解锁中…',
       buyDone: '已解锁并安装「{title}」到 {path}',
       buyShortBy: '积分不足,还差 {n} 积分',
       buyFailed: '解锁失败:{error}',
-      noticeLimit: '今日下载次数已用完,可开通会员或明天再试',
+      noticeLimit: '今日免费下载次数已用完，开通黄金会员 ¥49/年可继续下载',
       errorNetwork: '连不上 skillpie.cn,请检查网络后重试',
       errorGeneric: '出错了:{error}',
       downloads: '{n} 次下载',
@@ -216,6 +218,7 @@ window.__ModuleLoader__.load({
       payMemberTitleLead: '高级',
       payMemberTitleTail: '会员',
       payMemberSubtitle: '一次开通，全年无忧',
+      payLimitReason: '今日免费下载次数已用完，开通会员后即可继续下载',
       payUsage: '今日免费下载已用 {used}/{quota} 次',
       payUsageUnlimited: '今日免费下载不限次',
       payNormalMember: '普通会员',
@@ -415,12 +418,14 @@ window.__ModuleLoader__.load({
       buyRecharge: 'Top up',
       buyMemberHint: '{tier} downloads this skill for free',
       buyMemberGo: 'Join',
+      buyMemberPrimary: 'Join {tier} ¥{price}/yr and download free',
+      buyUsePoints: 'Use {price} pts instead',
       buyConfirm: 'Confirm unlock',
       buyConfirming: 'Unlocking…',
       buyDone: 'Unlocked and installed "{title}" to {path}',
       buyShortBy: 'Not enough points, {n} more needed',
       buyFailed: 'Unlock failed: {error}',
-      noticeLimit: 'Daily download quota used up; join membership or try again tomorrow',
+      noticeLimit: 'Daily free downloads used up; join Gold membership for ¥49/yr to continue',
       errorNetwork: 'Cannot reach skillpie.cn; check the network and retry',
       errorGeneric: 'Something went wrong: {error}',
       downloads: '{n} downloads',
@@ -473,6 +478,7 @@ window.__ModuleLoader__.load({
       payMemberTitleLead: 'Premium ',
       payMemberTitleTail: 'Membership',
       payMemberSubtitle: 'One membership, worry-free all year',
+      payLimitReason: 'Daily free downloads used up. Join membership to keep downloading.',
       payUsage: '{used}/{quota} free downloads used today',
       payUsageUnlimited: 'Unlimited free downloads today',
       payNormalMember: 'Free member',
@@ -889,6 +895,7 @@ window.__ModuleLoader__.load({
 .dsh-skillpie-member-buy::after{content:'';position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;background:linear-gradient(110deg,transparent 0%,color-mix(in srgb,var(--dsw-static-neutral-00) 75%,transparent) 50%,transparent 100%);transform:translateX(-140%) skewX(-20deg);animation:dsh-skillpie-wallet-sheen 4s ease-in-out infinite}
 .dsh-skillpie-member-buy:hover:not(:disabled){opacity:.9}
 .dsh-skillpie-member-buy:disabled{cursor:not-allowed;opacity:.55}
+.dsh-skillpie-pay-limit{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--dsw-alias-state-warn-tertiary);color:var(--dsw-alias-state-warn-label);font-size:12px;line-height:18px;text-align:center;font-weight:600}
 .dsh-skillpie-member-countdown{margin-bottom:2px;font-size:13px;line-height:20px;font-weight:600;text-align:center;color:var(--dsw-alias-state-error-primary)}
 .dsh-skillpie-member-tier--normal{--dsh-skillpie-tier-color:var(--dsw-alias-label-tertiary);--dsh-skillpie-tier-bg:transparent;--dsh-skillpie-tier-fill:var(--dsw-alias-label-tertiary)}
 .dsh-skillpie-member-tier--gold{--dsh-skillpie-tier-color:var(--dsw-alias-state-warn-label);--dsh-skillpie-tier-bg:var(--dsw-alias-state-warn-tertiary);--dsh-skillpie-tier-fill:var(--dsw-alias-state-warn-label)}
@@ -1638,7 +1645,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
      * 按钮文案照官网规则:未开通 → 开通;更高档 → 升级(补差价);同档 → 续费;更低档 → 禁用。
      * 关掉弹窗不取消订单:进行中的付款记在 flow(sessionStorage),条幅上留「继续付款」入口,切 tab 回来接着付。
      */
-    function PayDialog({ mode, user, initialTier, onClose, onPaid, onOpenExternal, resume, onFlowChange }) {
+    function PayDialog({ mode, user, initialTier, onClose, onPaid, onOpenExternal, resume, onFlowChange, reason }) {
       const isMember = mode === 'member'
       // 进行中的付款既写 sessionStorage(切 tab 回来能续上)也回报给父级(条幅上留「继续付款」入口)
       const setFlowEntry = (entry) => { writeFlow(entry); onFlowChange?.(entry) }
@@ -1819,6 +1826,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
               h('span', { className: 'dsh-skillpie-member-title-lead' }, T('payMemberTitleLead')),
               T('payMemberTitleTail')),
             h('p', { className: 'dsh-skillpie-member-subtitle' }, T('payMemberSubtitle')),
+            isMember && reason === 'download_limit' ? h('div', { className: 'dsh-skillpie-pay-limit', role: 'status' }, T('payLimitReason')) : null,
             membership === undefined
               ? h('p', { className: 'dsh-skillpie-member-usage' }, SPINNER, T('payLoading'))
               : memberUsage
@@ -2063,7 +2071,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           const pick = list
             .filter((tier) => (tier.maxPrice === null || tier.maxPrice === undefined || Number(tier.maxPrice) >= price) && (TIER_RANK[tier.tier] || 0) > current)
             .sort((a, b) => (TIER_RANK[a.tier] || 0) - (TIER_RANK[b.tier] || 0))[0]
-          if (!(current && covered)) setMemberPick(pick ? { tier: pick.tier, label: pick.label || MEMBERSHIP_TIERS_FALLBACK[pick.tier]?.label || pick.tier } : null)
+          if (!(current && covered)) setMemberPick(pick ? { tier: pick.tier, label: pick.label || MEMBERSHIP_TIERS_FALLBACK[pick.tier]?.label || pick.tier, price: Number(pick.price) || MEMBERSHIP_TIERS_FALLBACK[pick.tier]?.price || 49 } : null)
         }).catch(() => { if (!cancelled) setMemberPick(null) })
         return () => { cancelled = true }
       }, [price])
@@ -2107,17 +2115,19 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
               h('div', { className: `dsh-skillpie-buy-wallet${walletShort ? ' dsh-skillpie-buy-wallet--short' : ''}` },
                 row(T('buyBalanceLabel'), points(balance === null ? '—' : count(balance))),
                 row(T('buyAfterLabel'), points(after === null || short ? '—' : count(after))),
-                walletShort ? row(T('buyShortBy', { n: count(short ? price - balance : shortBy) }),
-                  h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary', disabled: busy, onClick: () => onOpenPay('points') }, T('buyRecharge'))) : null),
+                walletShort ? row(T('buyShortBy', { n: count(short ? price - balance : shortBy) })) : null),
               memberPick ? h('div', { className: 'dsh-skillpie-buy-member' },
-                h('span', null, T('buyMemberHint', { tier: memberPick.label })),
-                h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: busy, onClick: () => onOpenPay('member', memberPick.tier) }, T('buyMemberGo'))) : null,
+                h('span', null, T('buyMemberHint', { tier: memberPick.label, price: memberPick.price }))) : null,
               error ? h('div', { className: 'dsh-skillpie-error', role: 'alert' }, error) : null)),
           h('div', { className: 'dsh-skillpie-dialog-foot' },
             h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: busy, onClick: onClose }, T('cancel')),
             h('div', { className: 'dsh-skillpie-spacer' }),
-            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-primary', disabled: busy || short, 'aria-busy': busy ? 'true' : 'false', onClick: confirm },
-              busy ? SPINNER : null, busy ? T('buyConfirming') : T('buyConfirm')))))
+            walletShort ? h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: busy, onClick: () => onOpenPay('points') }, T('buyRecharge')) : null,
+            memberPick && !walletShort ? h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: busy, onClick: confirm }, busy ? SPINNER : T('buyUsePoints', { price: count(price) })) : null,
+            memberPick
+              ? h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-primary', disabled: busy, onClick: () => onOpenPay('member', memberPick.tier) }, T('buyMemberPrimary', { tier: memberPick.label, price: memberPick.price }))
+              : h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-primary', disabled: busy || short, 'aria-busy': busy ? 'true' : 'false', onClick: confirm },
+                busy ? SPINNER : null, busy ? T('buyConfirming') : T('buyConfirm')))))
     }
 
     /** 全局浮层宿主:订阅工厂闭包里的目标,有目标就渲染快捷弹窗(同一时刻最多一个)。 */
@@ -2154,6 +2164,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       const [busy, setBusy] = useState(false)
       const [done, setDone] = useState(false)
       const [unlock, setUnlock] = useState(null)
+      const [pay, setPay] = useState(null) // 快捷弹窗内的付款:null | { mode, tier }
       const dialogRef = useRef(null)
       const installedCountRef = useRef(null)
       // 聚焦对话框;Esc 关闭
@@ -2217,7 +2228,23 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           onDone: (data) => { setUnlock(null); installedNamesPromise = null; maybeAutoOpenStarGuide(data.result, installedCountRef.current); setDone(true) },
           onRefresh: () => { api('me').then((data) => setUser(data.user ? data : null)).catch(() => {}) },
           onNeedLogin: () => { setUnlock(null); setError(T('quickNeedLogin')) },
-          onOpenPay: () => { setUnlock(null); setError(T('quickPayInTab')) },
+          onOpenPay: (mode, tier) => { setUnlock(null); setPay({ mode, tier: tier || null }) },
+        })
+      }
+      if (pay) {
+        return h(PayDialog, {
+          key: `quick-pay-${pay.mode}`,
+          mode: pay.mode,
+          user: user?.user ?? null,
+          initialTier: pay.tier,
+          reason: pay.mode === 'member' ? 'unlock_member' : null,
+          onClose: () => setPay(null),
+          onOpenExternal: (url) => { api('open-url', { url }).catch(() => {}) },
+          onPaid: () => {
+            setPay(null)
+            setUnlock(null)
+            api('me').then((data) => { setUser(data.user ? data : null) }).catch(() => {})
+          },
         })
       }
 
@@ -2486,6 +2513,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       const [payOpen, setPayOpen] = useState(null)
       const [unlockTarget, setUnlockTarget] = useState(null) // 待确认解锁的付费技能(登录后才弹)
       const [payTier, setPayTier] = useState(null) // 解锁弹窗「去开通」预选的会员档
+      const [payReason, setPayReason] = useState(null) // 触发付款弹窗的原因(如 download_limit)
       // 「发布技能」:先在按钮上检查本地技能(能不能打包、技能派上有没有),检查完再弹窗;checks 是弹窗要用的逐技能结果
       const [publishPrep, setPublishPrep] = useState({ status: 'idle', checks: {} }) // idle | checking
       const prepSeq = useRef(0)
@@ -2586,19 +2614,22 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       }
 
       // 充值 / 开通会员入口:没登录先走配对登录(登录后 next.type === 'pay' 自动打开弹窗);账户还没回来时先等它
-      const openPay = (mode) => {
-        setPayTier(null)
+      const openPay = (mode, tier = null, reason = null) => {
+        setPayTier(tier)
+        setPayReason(reason)
         const go = () => { setView({ mode: 'market' }); setPayOpen(mode) }
+        const next = { type: 'pay', mode, tier, reason }
         if (meLoadedRef.current) {
-          if (!me) startPair({ type: 'pay', mode })
+          if (!me) startPair(next)
           else go()
           return
         }
-        meTaskRef.current.then((account) => { if (!account) startPair({ type: 'pay', mode }); else go() })
+        meTaskRef.current.then((account) => { if (!account) startPair(next); else go() })
       }
       // 付款成功:刷新账户(积分 / 会员状态)并提示;条幅与弹窗都已收起
       const onPaid = (kind) => {
         setPayOpen(null)
+        setPayReason(null)
         reloadMe()
         setNotice({ kind: 'success', text: T(kind === 'member' ? 'paySuccessMember' : 'paySuccessPoints') })
       }
@@ -2668,6 +2699,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         }
         if (error.code === 'DOWNLOAD_LIMITED') {
           setNotice({ kind: 'warn', text: T('noticeLimit'), link: { kind: 'skill', name: skill.normalizedName } })
+          openPay('member', 'GOLD', 'download_limit')
           return
         }
         setNotice({ kind: 'error', text: error.code === 'NETWORK' ? T('errorNetwork') : T('errorGeneric', { error: error.message }) })
@@ -2911,7 +2943,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
               if (flow.next) {
                 if (flow.next.type === 'publish') runPublishCheck()
                 else if (flow.next.type === 'mine') setMine(true)
-                else if (flow.next.type === 'pay') { setView({ mode: 'market' }); setPayOpen(flow.next.mode === 'member' ? 'member' : 'points') }
+                else if (flow.next.type === 'pay') { setView({ mode: 'market' }); setPayTier(flow.next.tier || null); setPayReason(flow.next.reason || null); setPayOpen(flow.next.mode === 'member' ? 'member' : 'points') }
                 else if (flow.next.type === 'unlock') unlockAfterLogin(flow.next)
               }
               api('me').then((fresh) => { if (!cancelled) setMe(fresh.user ? fresh : null) }).catch(() => {})
@@ -3189,10 +3221,11 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           initialTier: payTier,
           user: me?.user,
           resume: flow?.type === 'pay' && flow.mode === payOpen ? flow : null,
-          onClose: () => setPayOpen(null),
+          onClose: () => { setPayOpen(null); setPayReason(null) },
           onPaid,
           onOpenExternal: openPayInBrowser,
           onFlowChange: (entry) => { writeFlow(entry); setFlow(entry) },
+          reason: payReason,
         })
         : null
       // 解锁确认弹窗:「去充值」/「去开通」先关掉它再开付款弹窗(两个弹窗不同时开)
@@ -3205,7 +3238,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           onDone: onPurchased,
           onRefresh: reloadMe,
           onNeedLogin: () => { const { normalizedName, name, id, price } = unlockTarget; setUnlockTarget(null); setMe(null); startPair({ type: 'unlock', name: normalizedName, title: name, id, price }) },
-          onOpenPay: (mode, tier) => { setUnlockTarget(null); setPayTier(tier || null); setPayOpen(mode) },
+          onOpenPay: (mode, tier) => { setUnlockTarget(null); openPay(mode, tier || null, mode === 'member' ? 'unlock_member' : null) },
         })
         : null
 
