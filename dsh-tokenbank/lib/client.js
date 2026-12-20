@@ -3620,6 +3620,17 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * OpenAI SDK 只在 baseURL 后追加 `/chat/completions` 或 `/responses`，
+     * 而 TokenBank 网关路由统一带 `/v1`；Anthropic SDK 自己追加 `/v1/messages`，
+     * 所以只有 Anthropic 协议直接使用门户根地址。
+     */
+    function modelProviderBaseURL(baseURL, api) {
+      const normalized = String(baseURL || '').trim().replace(/\/+$/, '')
+      if (api === 'anthropic-messages' || /\/v1$/.test(normalized)) return normalized
+      return normalized + '/v1'
+    }
+
+    /**
      * Mirror CustomProviderCard: store the credential reference, then set
      * providers.tokenbank fenced on the revision we just read. 与已存 profile
      * 完全一致时跳过 settings 写入(避免每次点击选择器都 bump revision 并触发
@@ -3644,14 +3655,15 @@ window.__ModuleLoader__.load({
         if (item.maxTokens) entry.maxTokens = item.maxTokens
         return entry
       })
+      // 分组渠道协议(claude→anthropic-messages);未知仍按 openai-completions
+      const api = models.protocol === 'anthropic-messages' || models.protocol === 'openai-responses'
+        ? models.protocol
+        : 'openai-completions'
       const profile = {
         displayName: 'TokenBank',
         apiKeyEnv: KEY_REF,
-        // 分组渠道协议(claude→anthropic-messages);未知仍按 openai-completions
-        api: models.protocol === 'anthropic-messages' || models.protocol === 'openai-responses'
-          ? models.protocol
-          : 'openai-completions',
-        baseURL,
+        api,
+        baseURL: modelProviderBaseURL(baseURL, api),
         models: entries,
       }
       const existing = await readModelNamespaceView(ctx)

@@ -38,10 +38,12 @@ Date.now = () => now
 
 /* ── fetch 桩:记录 action 序列 ── */
 const calls = []
-const profile = { displayName: 'TokenBank', apiKeyEnv: 'TOKENBANK_API_KEY', api: 'openai-completions', baseURL: 'https://gw', models: [{ id: 'glm-4' }] }
+const profile = { displayName: 'TokenBank', apiKeyEnv: 'TOKENBANK_API_KEY', api: 'openai-completions', baseURL: 'https://gw/v1', models: [{ id: 'glm-4' }] }
 let loggedIn = true
 let currentAccessKey = 'key-1'
 let storedProvider = undefined // describe 返回的 providers.tokenbank
+let gatewayBaseURL = 'https://gw'
+let gatewayProtocol = 'openai-completions'
 // glm-vip 是会员专享模型:host 半在条目上带 memberOnly,客户端只拿它生成标签
 let gatewayModels = [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'], memberOnly: true }]
 let failGatewayOnce = false // 置 true 时下一次 gateway-models 请求失败
@@ -49,10 +51,10 @@ globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body)
   calls.push(body.action)
   const reply = (payload) => ({ json: async () => Object.assign({ ok: true }, payload) })
-  if (body.action === 'status') return reply({ loggedIn, accessKey: loggedIn ? currentAccessKey : undefined, baseURL: 'https://gw', portalUrl: 'https://p' })
+  if (body.action === 'status') return reply({ loggedIn, accessKey: loggedIn ? currentAccessKey : undefined, baseURL: gatewayBaseURL, portalUrl: 'https://p' })
   if (body.action === 'gateway-models') {
     if (failGatewayOnce) { failGatewayOnce = false; throw new Error('gateway-models unavailable') }
-    return reply({ models: gatewayModels, protocol: 'openai-completions' })
+    return reply({ models: gatewayModels, protocol: gatewayProtocol })
   }
   throw new Error('unexpected action ' + body.action)
 }
@@ -160,6 +162,7 @@ assert.deepEqual(calls, [
 
 /* ⑦ 会员标签:memberOnly 只进 <style> 的 ::after 规则,不进 provider profile */
 assert.deepEqual(mutations.at(-1).models, [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'] }], 'memberOnly 不得进入 provider profile')
+assert.equal(mutations.at(-1).baseURL, 'https://gw/v1', 'OpenAI completions 应补上网关 /v1 路径')
 
 /* ③ 其它行与一级触发器都不触发;「模型」行每次点击都立即查(不节流) */
 calls.length = 0
@@ -176,7 +179,7 @@ assert.deepEqual(calls, ['status', 'gateway-models', 'settings.mutate:llm-pi-ai:
 
 /* ④ 已存 profile 与将写入的一致 → 不写 settings;凭据也未变 → 不写 credentials
  * 已存 profile 含会员模型且不带 memberOnly:若 memberOnly 漏进 entries,比对必然不等,这里就会多出一次 settings.mutate */
-storedProvider = { displayName: 'TokenBank', apiKeyEnv: 'TOKENBANK_API_KEY', api: 'openai-completions', baseURL: 'https://gw', models: [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'] }] }
+storedProvider = { displayName: 'TokenBank', apiKeyEnv: 'TOKENBANK_API_KEY', api: 'openai-completions', baseURL: 'https://gw/v1', models: [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'] }] }
 calls.length = 0
 fire('模型')
 await drain()
@@ -210,6 +213,31 @@ calls.length = 0
 fire('模型')
 await drain()
 assert.deepEqual(calls, ['status'], '服务端未登录时只查一次 status 即止')
+
+/* ⑨ 各协议的模型地址：OpenAI 两种协议补 /v1，Anthropic 让 SDK 自己拼 /v1/messages */
+loggedIn = true
+gatewayProtocol = 'openai-responses'
+gatewayBaseURL = 'https://gw'
+storedProvider = undefined
+fire('模型')
+await drain()
+assert.equal(mutations.at(-1).api, 'openai-responses', '应保留服务端下发的 responses 协议')
+assert.equal(mutations.at(-1).baseURL, 'https://gw/v1', 'OpenAI responses 也应补上网关 /v1 路径')
+
+gatewayProtocol = 'openai-completions'
+gatewayBaseURL = 'https://gw/v1/'
+fire('模型')
+await drain()
+assert.equal(mutations.at(-1).baseURL, 'https://gw/v1', '已带 /v1 的地址不得重复追加')
+
+gatewayProtocol = 'anthropic-messages'
+gatewayBaseURL = 'https://gw/'
+fire('模型')
+await drain()
+assert.equal(mutations.at(-1).api, 'anthropic-messages', '应保留服务端下发的 anthropic 协议')
+assert.equal(mutations.at(-1).baseURL, 'https://gw', 'Anthropic SDK 自带 /v1/messages，不应再拼 /v1')
+gatewayBaseURL = 'https://gw'
+gatewayProtocol = 'openai-completions'
 
 /* ⑧ 语言切换 / 目录变化 → 标签样式重写。先跑一遍 effect 拿到各 disposer(顺带接上 locale 订阅) */
 const disposers = effects.map((f) => f()).filter((x) => typeof x === 'function')
