@@ -1,51 +1,43 @@
-<svg width="512" height="512" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>技能派：被切下一角的 π</title>
   <defs>
-    <!-- 背景渐变 -->
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6A6DFF"/>
-      <stop offset="100%" stop-color="#B85EFF"/>
+    <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6A6DFF"/>
+      <stop offset=".52" stop-color="#7C5AFF"/>
+      <stop offset="1" stop-color="#B95EFF"/>
     </linearGradient>
-    
-    <!-- π 符号渐变 -->
-    <linearGradient id="piGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#f0f0ff"/>
+    <linearGradient id="sp-pi" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F4F0FF"/>
     </linearGradient>
-    
-    <!-- 黄色星星渐变 -->
-    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
+    <linearGradient id="sp-slice" x1="0" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#FFE38C"/>
+      <stop offset=".55" stop-color="#FFB44F"/>
+      <stop offset="1" stop-color="#FF8C4C"/>
     </linearGradient>
-    
-    <!-- 阴影效果 -->
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.2"/>
+    <radialGradient id="sp-glow" cx=".22" cy=".14" r=".85">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".25"/>
+      <stop offset=".55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sp-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#2E187D" flood-opacity=".25"/>
     </filter>
+    <mask id="sp-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <g transform="translate(744 426) scale(1.06) translate(-744 -426)"><path d="M744 426 756 122 A300 300 0 0 1 988 352Z" fill="#000"/></g>
+    </mask>
   </defs>
-  
-  <!-- 圆角矩形背景 -->
-  <rect x="10" y="10" width="180" height="180" rx="40" fill="url(#bgGrad)" filter="url(#shadow)"/>
-  
-  <!-- π 符号 - 圆润粗体样式(放大0.8倍) -->
-  <g transform="translate(97, 90) scale(1.8)" filter="url(#shadow)">
-    <!-- 顶部横线(带阴影) -->
-    <rect x="-32" y="-22" width="64" height="12" rx="6" fill="url(#piGrad)"/>
-      
-    <!-- 左腿 -->
-    <rect x="-22" y="-16" width="12" height="52" rx="6" fill="url(#piGrad)"/>
-      
-    <!-- 右腿 -->
-    <rect x="10" y="-16" width="12" height="38" rx="6" fill="url(#piGrad)"/>
-  </g>
-    
-  <!-- 顶部横线(无阴影覆盖层) -->
-  <g transform="translate(97, 90) scale(1.8)">
-    <rect x="-32" y="-22" width="64" height="12" rx="6" fill="url(#piGrad)"/>
-  </g>
-  
-  <!-- 黄色四角星（放大0.8倍） -->
-  <g transform="translate(161, 65) scale(1.224)" filter="url(#shadow)">
-    <path d="M 0 -16 Q 1 -1 10 0 Q 1 1 0 16 Q -1 1 -10 0 Q -1 -1 0 -16" fill="url(#starGrad)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#sp-bg)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#sp-glow)"/>
+  <g transform="translate(-50 48)">
+    <g filter="url(#sp-shadow)" mask="url(#sp-cut)" fill="url(#sp-pi)">
+      <rect x="196" y="336" width="600" height="138" rx="69"/>
+      <rect x="316" y="416" width="136" height="418" rx="68"/>
+      <rect x="560" y="416" width="136" height="304" rx="68"/>
+    </g>
+    <g transform="translate(40 -24) rotate(12 780 250)" filter="url(#sp-shadow)">
+      <path d="M744 426 756 122 A300 300 0 0 1 988 352Z" fill="url(#sp-slice)"/>
+      <path d="M776 160 A266 266 0 0 1 950 343" stroke="#FFF3CB" stroke-opacity=".5" stroke-width="14" stroke-linecap="round"/>
+    </g>
   </g>
 </svg>

@@ -2438,27 +2438,42 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       return h('div', { className: 'dsh-skillpie-account-bar' }, children)
     }
 
-    /** 官网彩色 logo(icon.svg 同款):紫渐变圆角方块 + 白 π + 黄星,仅用于页头。 */
+    /** 官网彩色 logo「分你一角」(icon.svg 同款):紫渐变圆角方块 + 白 π + 暖橙切角,仅用于页头。 */
     function SkillpieLogo({ size = 22 }) {
       const id = 'dsh-skillpie-logo'
-      return h('svg', { width: size, height: size, viewBox: '0 0 200 200', fill: 'none', 'aria-hidden': 'true', style: { display: 'block', flex: 'none' } },
+      return h('svg', { width: size, height: size, viewBox: '0 0 1024 1024', fill: 'none', 'aria-hidden': 'true', style: { display: 'block', flex: 'none' } },
         h('defs', null,
           h('linearGradient', { id: `${id}-bg`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
             h('stop', { offset: '0%', stopColor: '#6A6DFF' }),
-            h('stop', { offset: '100%', stopColor: '#B85EFF' })),
+            h('stop', { offset: '.52', stopColor: '#7C5AFF' }),
+            h('stop', { offset: '1', stopColor: '#B95EFF' })),
           h('linearGradient', { id: `${id}-pi`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
-            h('stop', { offset: '0%', stopColor: '#ffffff' }),
-            h('stop', { offset: '100%', stopColor: '#f0f0ff' })),
-          h('linearGradient', { id: `${id}-star`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
-            h('stop', { offset: '0%', stopColor: '#fbbf24' }),
-            h('stop', { offset: '100%', stopColor: '#f59e0b' }))),
-        h('rect', { x: 10, y: 10, width: 180, height: 180, rx: 40, fill: `url(#${id}-bg)` }),
-        h('g', { transform: 'translate(97, 90) scale(1.8)' },
-          h('rect', { x: -32, y: -22, width: 64, height: 12, rx: 6, fill: `url(#${id}-pi)` }),
-          h('rect', { x: -22, y: -16, width: 12, height: 52, rx: 6, fill: `url(#${id}-pi)` }),
-          h('rect', { x: 10, y: -16, width: 12, height: 38, rx: 6, fill: `url(#${id}-pi)` })),
-        h('g', { transform: 'translate(161, 65) scale(1.224)' },
-          h('path', { d: 'M 0 -16 Q 1 -1 10 0 Q 1 1 0 16 Q -1 1 -10 0 Q -1 -1 0 -16', fill: `url(#${id}-star)` })))
+            h('stop', { offset: '0%', stopColor: '#FFFFFF' }),
+            h('stop', { offset: '1', stopColor: '#F4F0FF' })),
+          h('linearGradient', { id: `${id}-slice`, x1: '0%', y1: '0%', x2: '.9', y2: '1' },
+            h('stop', { offset: '0%', stopColor: '#FFE38C' }),
+            h('stop', { offset: '.55', stopColor: '#FFB44F' }),
+            h('stop', { offset: '1', stopColor: '#FF8C4C' })),
+          h('radialGradient', { id: `${id}-glow`, cx: '.22', cy: '.14', r: '.85' },
+            h('stop', { offset: '0%', stopColor: '#FFFFFF', stopOpacity: '.25' }),
+            h('stop', { offset: '.55', stopColor: '#FFFFFF', stopOpacity: '0' })),
+          h('filter', { id: `${id}-shadow`, x: '-20%', y: '-20%', width: '140%', height: '150%' },
+            h('feDropShadow', { dx: 0, dy: 20, stdDeviation: 20, floodColor: '#2E187D', floodOpacity: '.25' })),
+          h('mask', { id: `${id}-cut`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1024, height: 1024 },
+            h('rect', { width: 1024, height: 1024, fill: '#fff' }),
+            h('g', { transform: 'translate(744 426) scale(1.06) translate(-744 -426)' },
+              h('path', { d: 'M744 426 756 122 A300 300 0 0 1 988 352Z', fill: '#000' })))),
+        h('rect', { width: 1024, height: 1024, rx: 232, fill: `url(#${id}-bg)` }),
+        h('rect', { width: 1024, height: 1024, rx: 232, fill: `url(#${id}-glow)` }),
+        h('g', { transform: 'translate(-50 48)' },
+          h('g', { filter: `url(#${id}-shadow)`, mask: `url(#${id}-cut)`, fill: `url(#${id}-pi)` },
+            h('rect', { x: 196, y: 336, width: 600, height: 138, rx: 69 }),
+            h('rect', { x: 316, y: 416, width: 136, height: 418, rx: 68 }),
+            h('rect', { x: 560, y: 416, width: 136, height: 304, rx: 68 })),
+          h('g', { transform: 'translate(40 -24) rotate(12 780 250)', filter: `url(#${id}-shadow)` },
+            h('path', { d: 'M744 426 756 122 A300 300 0 0 1 988 352Z', fill: `url(#${id}-slice)` }),
+            h('path', { d: 'M776 160 A266 266 0 0 1 950 343', stroke: '#FFF3CB', strokeOpacity: '.5', strokeWidth: 14, strokeLinecap: 'round' })))
+      )
     }
 
     /** 侧栏面板图标:lucide Sparkles(旧版 PieIcon 同款,currentColor stroke)。 */
