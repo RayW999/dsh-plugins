@@ -128,6 +128,7 @@ window.__ModuleLoader__.load({
       datasetBody: "每条查询是一条只读 SQL，结果按「数据键」放进 DSH_VIBEBOARD.data。",
       newDataset: "新建取数脚本",
       editDataset: "编辑取数脚本",
+      datasetSummary: "数据源 {connection} · {queries} 条查询",
       noDatasets: "还没有取数脚本。",
       datasetNameLabel: "脚本名称",
       datasetNamePlaceholder: "未命名取数脚本",
@@ -295,6 +296,7 @@ window.__ModuleLoader__.load({
       datasetBody: "Each query is a single read-only SQL statement; its result lands in DSH_VIBEBOARD.data under its key.",
       newDataset: "New query script",
       editDataset: "Edit query script",
+      datasetSummary: "Source {connection} · {queries} queries",
       noDatasets: "No query scripts yet.",
       datasetNameLabel: "Script name",
       datasetNamePlaceholder: "Untitled query script",
@@ -508,6 +510,9 @@ window.__ModuleLoader__.load({
 .dsc-input::placeholder,.dsc-textarea::placeholder{color:var(--dsw-alias-label-caption)}
 .dsc-textarea{font-family:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;line-height:1.5;resize:vertical;min-height:64px}
 .dsc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.dsc-datasetpick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dsc-datasetpick .dsc-select{flex:1 1 200px;min-width:0}
+.dsc-datasetmeta{margin-top:-8px;margin-bottom:12px}
 .dsc-fieldlabel{font-size:12px;font-weight:550;color:var(--dsw-alias-label-secondary)}
 .dsc-fieldhint{font-size:12px;line-height:1.5;color:var(--dsw-alias-label-tertiary)}
 .dsc-mono{font-family:var(--dsw-font-family-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;word-break:break-all}
@@ -696,7 +701,7 @@ window.__ModuleLoader__.load({
 
     // ── controls ───────────────────────────────────────────────────────
     // 不引入宿主的 primitives 包（插件间禁止跨包 require），控件按宿主观感自写。
-    var DOM_PROPS = ["onClick", "onKeyDown", "disabled", "title", "autoFocus", "id", "style"];
+    var DOM_PROPS = ["onClick", "onKeyDown", "disabled", "title", "autoFocus", "id", "style", "aria-label"];
 
     function Button(props) {
       var className = "dsc-btn" + (props.variant ? " dsc-btn-" + props.variant : "") + (props.size ? " dsc-btn-" + props.size : "");
@@ -1813,78 +1818,6 @@ window.__ModuleLoader__.load({
       return h("span", { className: "dsc-spinner", role: "status", "aria-label": t("loading") });
     }
 
-    /** 取数脚本管理：列表 → 编辑；被看板引用的脚本删除时由宿主拒绝。 */
-    function DatasetsDialog(props) {
-      var overview = props.overview;
-      var pair = React.useState({ editing: undefined, confirmId: null, error: "" });
-      var view = pair[0];
-      var setView = pair[1];
-      var patch = function (partial) { setView(function (prev) { return Object.assign({}, prev, partial); }); };
-      var editing = view.editing === undefined ? null : find(overview.datasets, view.editing && view.editing.id) || view.editing;
-
-      var remove = function (dataset) {
-        if (view.confirmId !== dataset.id) {
-          patch({ confirmId: dataset.id, error: "" });
-          return;
-        }
-        api({ action: "dataset-remove", id: dataset.id })
-          .then(function () { return loadOverview(); })
-          .then(function () { patch({ confirmId: null }); })
-          .catch(function (error) { patch({ confirmId: null, error: messageOf(error) }); });
-      };
-
-      var body;
-      if (view.editing !== undefined) {
-        body = h(DatasetEditor, {
-          overview: overview,
-          initial: view.editing,
-          onCancel: function () { patch({ editing: undefined }); },
-          onSaved: function () { patch({ editing: undefined }); },
-        });
-      } else {
-        body = h(
-          "div",
-          null,
-          view.error ? h(ErrorNote, null, view.error) : null,
-          overview.datasets.length
-            ? overview.datasets.map(function (dataset) {
-                var connection = find(overview.connections, dataset.connectionId);
-                var usedBy = overview.vibeboards.filter(function (vibeboard) { return vibeboard.datasetId === dataset.id; }).map(function (vibeboard) { return vibeboard.name; });
-                var confirming = view.confirmId === dataset.id;
-                return h(
-                  "div",
-                  { className: "dsc-datasetrow", key: dataset.id },
-                  h("div", { className: "dsc-datasetmain" },
-                    h("div", { className: "dsc-datasetname" }, dataset.name),
-                    h("div", { className: "dsc-datasetmeta" },
-                                            (connection ? connection.name : dataset.connectionId) + " · " + t("queriesCount", { count: dataset.queries.length }) +
-                      (dataset.params && dataset.params.length ? " · " + t("paramsCount", { count: dataset.params.length }) : "") + " · " +
-                        (usedBy.length ? t("usedBy", { names: usedBy.join("、") }) : t("unused")))),
-                  h("div", { className: "dsc-datasetactions" },
-                    h(IconButton, { label: t("editDataset"), onClick: function () { patch({ editing: dataset, confirmId: null, error: "" }); } }, h(EditIcon, { size: 15 })),
-                    h(IconButton, { label: confirming ? t("confirmDelete") : t("delete"), onClick: function () { remove(dataset); } }, h(TrashIcon, { size: 15 })))
-                );
-              })
-            : h("div", { className: "dsc-fieldhint" }, t("noDatasets"))
-        );
-      }
-
-      return h(
-        Dialog,
-        {
-          open: true,
-          wide: true,
-          title: view.editing === undefined ? t("datasetTitle") : view.editing === null ? t("newDataset") : t("editDataset"),
-          description: view.editing === undefined ? t("datasetBody") : undefined,
-          onClose: props.onClose,
-          footer: view.editing === undefined
-            ? [h(Button, { key: "new", variant: "primary", icon: h(PlusIcon, { size: 15 }), onClick: function () { patch({ editing: null, confirmId: null, error: "" }); } }, t("newDataset")), h(Button, { key: "close", onClick: props.onClose }, t("close"))]
-            : null,
-        },
-        body
-      );
-    }
-
     function PublishDialog(props) {
       var request = props.request || {};
       var overview = useStore(selectOverview);
@@ -2065,11 +1998,14 @@ window.__ModuleLoader__.load({
     function VibeboardSettingsDialog(props) {
       var vibeboard = props.vibeboard;
       var overview = props.overview;
-      var pair = React.useState({ name: vibeboard.name, datasetId: vibeboard.datasetId || "", refreshSeconds: vibeboard.refreshSeconds, busy: false, error: "", confirmLeave: false });
+      var pair = React.useState({ name: vibeboard.name, datasetId: vibeboard.datasetId || "", refreshSeconds: vibeboard.refreshSeconds, busy: false, error: "", confirmLeave: false, editingId: "" });
       var form = pair[0];
       var patch = function (partial) { pair[1](function (prev) { return Object.assign({}, prev, partial); }); };
       var parts = splitPath(vibeboard.htmlPath);
       var creating = form.datasetId === "__new";
+      // 取数脚本只在这份看板的设置里管：选中的那一个可以就地编辑，不再有面板级的「取数脚本」列表页。
+      var selectedDataset = !creating && form.datasetId ? find(overview.datasets, form.datasetId) : null;
+      var editing = selectedDataset && form.editingId === selectedDataset.id ? selectedDataset : null;
 
       var save = function () {
         patch({ busy: true, error: "" });
@@ -2089,11 +2025,13 @@ window.__ModuleLoader__.load({
           .then(function () { props.onClose(); })
           .catch(function (error) { patch({ busy: false, error: messageOf(error) }); });
       };
+      var switching = form.busy || creating;
 
       return h(
         Dialog,
         {
           open: true,
+          wide: true,
           title: t("settingsTitle"),
           onClose: props.onClose,
           busy: form.busy,
@@ -2107,28 +2045,51 @@ window.__ModuleLoader__.load({
                 h(Button, { key: "unpublish", variant: "danger", disabled: form.busy, onClick: unpublish }, t("unpublish")),
                 h("span", { key: "space", className: "dsc-dialogfoot-start" }),
                 h(Button, { key: "cancel", disabled: form.busy, onClick: props.onClose }, t("cancel")),
-                h(Button, { key: "save", variant: "primary", disabled: form.busy || creating, onClick: save }, form.busy ? h(Spinner) : null, t("save")),
+                // 编辑取数脚本时先存脚本再关设置，别让两层「保存」互相打架
+                h(Button, { key: "save", variant: "primary", disabled: form.busy || creating || Boolean(editing), onClick: save }, form.busy ? h(Spinner) : null, t("save")),
               ],
         },
         h("div", { className: "dsc-field" },
           h("span", { className: "dsc-fieldlabel" }, t("pageFileLabel")),
           h("div", { className: "dsc-mono" }, parts.directory, h("span", null, parts.file))),
         h(Field, { label: t("nameLabel") },
-          h(TextField, { value: form.name, label: t("nameLabel"), disabled: form.busy, onChange: function (value) { patch({ name: value }); } })),
+          h(TextField, { value: form.name, label: t("nameLabel"), disabled: switching || Boolean(editing), onChange: function (value) { patch({ name: value }); } })),
         h(Field, { label: t("datasetLabel") },
-          h(DatasetOptions, { overview: overview, value: form.datasetId, label: t("datasetLabel"), disabled: form.busy, onChange: function (value) { patch({ datasetId: value, error: "" }); } })),
+          h("div", { className: "dsc-datasetpick" },
+            h(DatasetOptions, {
+              overview: overview,
+              value: form.datasetId,
+              label: t("datasetLabel"),
+              disabled: switching || Boolean(editing),
+              onChange: function (value) { patch({ datasetId: value, error: "", editingId: "" }); },
+            }),
+            selectedDataset && !editing
+              ? h(Button, { size: "sm", icon: h(EditIcon, { size: 14 }), "aria-label": t("editDataset"), disabled: form.busy, onClick: function () { patch({ editingId: selectedDataset.id, error: "" }); } }, t("editDataset"))
+              : null)),
         form.datasetId !== "" && !creating && !find(overview.datasets, form.datasetId)
           ? h(Banner, { tone: "warn" }, t("datasetMissing"))
           : null,
-        creating
-          ? h(DatasetEditor, {
-              overview: overview,
-              onCancel: function () { patch({ datasetId: vibeboard.datasetId || "" }); },
-              onSaved: function (dataset) { patch({ datasetId: dataset.id }); },
-            })
+        selectedDataset && !editing
+          ? h("div", { className: "dsc-fieldhint dsc-datasetmeta" }, t("datasetSummary", { connection: (find(overview.connections, selectedDataset.connectionId) || {}).name || selectedDataset.connectionId, queries: selectedDataset.queries.length }))
           : null,
+        editing
+          ? h(DatasetEditor, {
+              key: "edit-" + editing.id,
+              overview: overview,
+              initial: editing,
+              onCancel: function () { patch({ editingId: "" }); },
+              onSaved: function () { patch({ editingId: "" }); },
+            })
+          : creating
+            ? h(DatasetEditor, {
+                key: "new-dataset",
+                overview: overview,
+                onCancel: function () { patch({ datasetId: vibeboard.datasetId || "" }); },
+                onSaved: function (dataset) { patch({ datasetId: dataset.id }); },
+              })
+            : null,
         h(Field, { label: t("autoRefresh") },
-          h(IntervalOptions, { intervals: overview.intervals, value: form.refreshSeconds, label: t("autoRefresh"), disabled: form.busy, onChange: function (value) { patch({ refreshSeconds: value }); } })),
+          h(IntervalOptions, { intervals: overview.intervals, value: form.refreshSeconds, label: t("autoRefresh"), disabled: switching || Boolean(editing), onChange: function (value) { patch({ refreshSeconds: value }); } })),
         h(PublicLinkSection, { vibeboard: vibeboard, overview: overview }),
         form.confirmLeave ? h(Banner, { tone: "warn" }, t("unpublishBody")) : null,
         form.error ? h(ErrorNote, null, form.error) : null
@@ -2292,7 +2253,6 @@ window.__ModuleLoader__.load({
           { className: "dsc-toolbar" },
           h("span", { className: "dsc-toolbar-meta" }, t("vibeboardCount", { count: formatNumber(vibeboards.length) })),
           h("div", { className: "dsc-toolbar-actions" },
-            h(Button, { size: "sm", variant: "ghost", icon: h(DatabaseIcon, { size: 15 }), onClick: props.onManage }, t("manageDatasets")),
             h(Segmented, {
               label: t("viewCards") + " / " + t("viewList"),
               value: props.view,
@@ -2950,7 +2910,7 @@ window.__ModuleLoader__.load({
       var error = useStore(selectError);
       var activeId = useStore(selectActiveId);
       var view = useStore(selectView);
-      var pair = React.useState({ publish: false, datasets: false, settings: false, insight: false, demoBusy: false });
+      var pair = React.useState({ publish: false, settings: false, insight: false, demoBusy: false });
       var dialogs = pair[0];
       var setDialogs = pair[1];
       var patchDialogs = function (partial) { setDialogs(function (prev) { return Object.assign({}, prev, partial); }); };
@@ -3019,7 +2979,6 @@ window.__ModuleLoader__.load({
                   try { localStorage.setItem(VIEW_STORAGE, next); } catch (error) { /* 存不下就用默认 */ }
                 },
                 onOpen: function (id) { setState({ activeId: id }); },
-                onManage: function () { patchDialogs({ datasets: true }); },
                 onDemo: createDemo,
               })
         ),
@@ -3046,9 +3005,6 @@ window.__ModuleLoader__.load({
               kpis: dialogs.insightKpis || [],
               onClose: function () { patchDialogs({ insight: false, insightParams: null, insightParamsKey: "", insightKpis: [] }); },
             })
-          : null,
-        dialogs.datasets && overview
-          ? h(DatasetsDialog, { overview: overview, onClose: function () { patchDialogs({ datasets: false }); } })
           : null
       );
     }

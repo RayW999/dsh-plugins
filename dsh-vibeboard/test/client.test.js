@@ -624,18 +624,29 @@ test('取数脚本编辑器：有多个数据源时不预选，显示占位项�
     { id: 'c1', name: '示例库', kind: 'sqlite', readOnly: true, demo: true },
     { id: 'c2', name: '生产库', kind: 'mysql', readOnly: true },
   ] }
-  const harness = setup(t, { respond: (body) => (body.action === 'overview' ? overview : { ok: true }) })
+  const harness = setup(t, { respond: (body) => (body.action === 'overview' ? overview : body.action === 'vibeboard-open' ? { ...OPENED, srcdoc: null } : { ok: true }) })
   const page = harness.registration('main').component
+  const view = () => mount(harness.renderer, page)
   mount(harness.renderer, page)
   await flush()
+  // 面板列表页不再有「取数脚本」入口
+  assert.equal(byClass(view(), 'dsc-btn').some((node) => text(node) === 'manageDatasets'), false, '列表页去掉取数脚本按钮')
+  byClass(view(), 'dsc-card')[0].props.onClick()
+  await flush()
+  const settings = flatten(view()).find((node) => node.type === 'button' && node.props['aria-label'] === 'settings')
+  assert.ok(settings, 'must render the settings button')
+  settings.props.onClick()
+  view()
+  // 在设置里选「新建取数脚本…」，编辑器就地展开
+  const datasetSelect = flatten(view()).find((node) => node.type === 'select' && node.props['aria-label'] === 'datasetLabel')
+  assert.ok(datasetSelect, '设置里有取数脚本下拉')
+  datasetSelect.props.onChange({ target: { value: '__new' } })
+  const tree = view()
   const click = (key) => {
-    const button = byClass(mount(harness.renderer, page), 'dsc-btn').find((node) => text(node) === key)
+    const button = byClass(view(), 'dsc-btn').find((node) => text(node) === key)
     assert.ok(button, `must render ${key}`)
     button.props.onClick()
   }
-  click('manageDatasets')
-  click('newDataset')
-  const tree = mount(harness.renderer, page)
   const select = flatten(tree).find((node) => node.type === 'select' && node.props['aria-label'] === 'connectionLabel')
   assert.ok(select, 'must render the connection select')
   assert.equal(select.props.value, '', '多个连接时不预选任何一家')
@@ -1743,6 +1754,7 @@ test('取数脚本编辑器：参数可增删改，保存和试运行都带上�
   const harness = setup(t, {
     respond: (body) => {
       if (body.action === 'overview') return structuredClone(overview)
+      if (body.action === 'vibeboard-open') return { ...OPENED, srcdoc: null }
       if (body.action === 'dataset-run') {
         requests.push(body)
         return { ok: true, data: { orders: OPENED.data.orders }, errors: [], elapsedMs: 1, ranAt: NOW }
@@ -1767,19 +1779,29 @@ test('取数脚本编辑器：参数可增删改，保存和试运行都带上�
   const rows = () => byClass(mount(harness.renderer, page), 'dsc-param')
   const field = (row, tag, label) => flatten(row).find((node) => node.type === tag && node.props['aria-label'] === label)
 
-  click('manageDatasets')
-  // 已有参数的脚本：列表行上带「1 个参数」，编辑器里参数行预填
-  assert.ok(text(mount(harness.renderer, page)).includes('paramsCount'), '列表行上带参数个数')
-  flatten(mount(harness.renderer, page)).find((node) => node.type === 'button' && node.props['aria-label'] === 'editDataset').props.onClick()
+  // 从列表进详情 → 设置：绑定的取数脚本就在设置里，点「编辑取数脚本」就地展开，参数行预填
+  const view = () => mount(harness.renderer, page)
+  byClass(view(), 'dsc-card')[0].props.onClick()
+  await flush()
+  const settings = flatten(view()).find((node) => node.type === 'button' && node.props['aria-label'] === 'settings')
+  assert.ok(settings, 'must render the settings button')
+  settings.props.onClick()
+  view()
+  assert.ok(text(view()).includes('datasetSummary'), '设置里显示绑定的脚本摘要')
+  const editButton = () => flatten(view()).find((node) => node.type === 'button' && node.props['aria-label'] === 'editDataset')
+  assert.ok(editButton(), '设置里可以直接编辑绑定的取数脚本')
+  editButton().props.onClick()
   let row = rows()[0]
   assert.equal(rows().length, 1)
   assert.equal(field(row, 'input', 'paramNameLabel').props.value, 'skus')
   assert.equal(field(row, 'select', 'paramTypeLabel').props.value, 'list')
   assert.equal(field(row, 'input', 'paramDefaultLabel').props.value, 'A1, A2', '一组值的默认值用逗号连起来显示')
 
-  // 取消编辑回到列表，再新建：默认没有参数，加一行并填完
+  // 取消编辑收起编辑器回到设置，再选「新建取数脚本…」：默认没有参数，加一行并填完
   click('cancel')
-  click('newDataset')
+  assert.equal(rows().length, 0, '取消后编辑器收起')
+  flatten(view()).find((node) => node.type === 'select' && node.props['aria-label'] === 'datasetLabel').props.onChange({ target: { value: '__new' } })
+  view()
   assert.equal(rows().length, 0, '新脚本默认没有参数')
   click('addParam')
   assert.equal(rows().length, 1)
@@ -1833,7 +1855,7 @@ test('取数脚本编辑器：参数可增删改，保存和试运行都带上�
 test('取数脚本编辑器：SQL 里出现没声明参数的占位符时当场提示，点一下补成参数（写在 in (…) 里的按一组值）', async (t) => {
   const dataset = { ...DATASET, params: [] }
   const harness = setup(t, {
-    respond: (body) => (body.action === 'overview' ? { ...OVERVIEW, datasets: [dataset] } : { ok: true }),
+    respond: (body) => (body.action === 'overview' ? { ...OVERVIEW, datasets: [dataset] } : body.action === 'vibeboard-open' ? { ...OPENED, srcdoc: null } : { ok: true }),
   })
   const page = harness.registration('main').component
   mount(harness.renderer, page)
@@ -1854,7 +1876,11 @@ test('取数脚本编辑器：SQL 里出现没声明参数的占位符时当场�
     return banner ? byClass(banner, 'dsc-btn').map((node) => text(node)) : []
   }
 
-  click('manageDatasets')
+  // 进详情 → 设置 → 点「编辑取数脚本」，编辑器就地展开
+  byClass(view(), 'dsc-card')[0].props.onClick()
+  await flush()
+  flatten(view()).find((node) => node.type === 'button' && node.props['aria-label'] === 'settings').props.onClick()
+  view()
   flatten(view()).find((node) => node.type === 'button' && node.props['aria-label'] === 'editDataset').props.onClick()
   assert.equal(rows().length, 0)
   assert.equal(hint(), undefined, 'SQL 里没有占位符时不提示')

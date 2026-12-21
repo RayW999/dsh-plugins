@@ -1,6 +1,6 @@
 {
   "name": "dsh-vibeboard",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "Publish HTML data dashboards (Vibeboard) from the conversation and browse them in a sidebar panel with manual and scheduled refresh, optional query scripts backed by dsh-datasource, and theme-aware rendering.",
   "type": "module",
   "license": "MIT",
