@@ -164,7 +164,7 @@ try {
   assert.equal((await post('{bad json')).json.code, 'BAD_REQUEST')
   assert.equal((await post('[1,2]')).json.code, 'BAD_REQUEST')
   // 超限请求体:服务端直接掐断连接(不回包),客户端拿到 socket 错误
-  await assert.rejects(post('x'.repeat(70 * 1024)), (error) => /ECONNRESET|socket hang up/.test(error.message))
+  await assert.rejects(post('x'.repeat(600 * 1024)), (error) => /ECONNRESET|EPIPE|socket hang up/.test(error.message))
   const unknown = await post({ action: 'nope' })
   assert.deepEqual(unknown, { status: 200, json: { ok: false, error: '未知操作: nope', code: 'BAD_REQUEST' } })
   const ping = await post({ action: 'ping' }, { origin })
@@ -322,6 +322,13 @@ assert.equal(existsSync(skillRoot), false)
   assert.equal(runs[0].options.timeout, 10_000)
   assert.deepEqual(await dispatch(deps, { action: 'open-external', kind: 'site' }), { ok: true, url: 'https://skillpie.cn/' })
   assert.equal(siteUrl('https://skillpie.cn', 'skill', 'a.b-c_d'), 'https://skillpie.cn/skills?skill=a.b-c_d', '技能名原样进 query')
+  assert.equal(siteUrl('https://skillpie.cn', 'plugin'), 'https://skillpie.cn/profile/plugins', '发布插件落到个人中心的插件页')
+  const pluginRuns = []
+  assert.deepEqual(
+    await dispatch({ auth: {}, market: {}, baseUrl: 'https://skillpie.cn', openExternal: async (url) => { pluginRuns.push(url) } }, { action: 'open-external', kind: 'plugin' }),
+    { ok: true, url: 'https://skillpie.cn/profile/plugins' },
+  )
+  assert.deepEqual(pluginRuns, ['https://skillpie.cn/profile/plugins'])
   assert.throws(() => siteUrl('https://skillpie.cn', 'skill', 'a b'), (error) => error.code === 'BAD_REQUEST', '带空格等非法字符的技能名不开站')
   assert.equal((await dispatch(deps, { action: 'open-external', kind: 'evil' }).catch((error) => error)).code, 'BAD_REQUEST')
   assert.equal((await dispatch(deps, { action: 'open-external', kind: 'skill', name: '../x' }).catch((error) => error)).code, 'BAD_REQUEST')
@@ -343,6 +350,138 @@ assert.equal(existsSync(skillRoot), false)
   assert.deepEqual(runs.at(-1), { command: 'xdg-open', args: ['https://skillpie.cn/'] })
   assert.equal((await open('file:///etc/passwd').catch((error) => error)).code, 'BAD_REQUEST', '只放行 http(s)')
   assert.equal((await open('not a url').catch((error) => error)).code, 'BAD_REQUEST')
+
+  // 插件目录的本地状态:已安装列表只回 installed 的包;已装的包不重复调 installBundle
+  let installedBundles = [
+    { name: 'dsh-other', installed: true, version: '2.0.0', enabled: false, updatable: true },
+    {
+      name: '@acme/dsh-remote', installed: true, version: '1.2.0', enabled: true, updatable: true,
+      removable: true, official: true, description: '远程控制插件',
+      meta: {
+        title: { en: 'Remote', zh: '远程控制' },
+        description: { zh: '用浏览器远程访问这台机器' },
+        icon: 'https://skillpie.cn/api/uploads/icon.png',
+      },
+      installTarget: { spec: '@acme/dsh-remote' },
+    },
+    { name: 'not-installed', installed: false, version: '1.0.0', enabled: false, updatable: false },
+  ]
+  const installCalls = []
+  const removeCalls = []
+  const updateCalls = []
+  const pluginManager = {
+    listBundles: async () => installedBundles,
+    installBundle: async (spec, options) => {
+      installCalls.push({ spec, options })
+      return { changed: true, application: 'applied', stage: 'install', target: spec, bundle: spec, version: '1.3.0', enabled: true }
+    },
+    removeBundle: async (name) => {
+      removeCalls.push(name)
+      installedBundles = installedBundles.filter((item) => item.name !== name)
+      return { changed: true, application: 'applied', stage: 'remove', target: name, bundle: name, version: '1.3.0', enabled: false }
+    },
+    updateBundle: async (name, version) => {
+      updateCalls.push({ name, version })
+      return {
+        from: '1.2.0',
+        to: version,
+        step: 'install',
+        result: { changed: true, application: 'applied', stage: 'install', target: `${name}@${version}`, bundle: name, version, enabled: true },
+      }
+    },
+  }
+  const publishCalls = []
+  const pluginDeps = {
+    auth: {},
+    baseUrl: 'https://skillpie.cn',
+    market: {
+      pluginDetail: async (id) => ({ id, name: '@acme/dsh-remote', spec: '@acme/dsh-remote', version: '1.3.0', title: '远程控制', isFeatured: true }),
+      myPlugins: async () => [{ id: 'own-1', name: 'dsh-own', spec: 'dsh-own', version: '0.1.0', title: '我的插件', isFeatured: false }],
+      publishPlugin: async (input) => {
+        publishCalls.push(input)
+        return { id: 'np', name: input.name, spec: input.name, title: input.title }
+      },
+    },
+    openExternal: async () => {},
+    getPluginManager: () => pluginManager,
+  }
+  assert.deepEqual(await dispatch(pluginDeps, { action: 'plugin-installed' }), {
+    ok: true,
+    plugins: [
+      {
+        name: 'dsh-other', spec: 'dsh-other', version: '2.0.0', enabled: false, updatable: true,
+        removable: false, official: false, description: '', meta: { title: '', description: '', icon: '' },
+      },
+      {
+        name: '@acme/dsh-remote', spec: '@acme/dsh-remote', version: '1.2.0', enabled: true, updatable: true,
+        removable: true, official: true, description: '远程控制插件',
+        meta: {
+          title: { en: 'Remote', zh: '远程控制' },
+          description: { zh: '用浏览器远程访问这台机器' },
+          icon: 'https://skillpie.cn/api/uploads/icon.png',
+        },
+      },
+    ],
+  })
+  const already = await dispatch(pluginDeps, { action: 'plugin-install', id: 'p1' })
+  assert.equal(already.result.application, 'applied')
+  assert.equal(already.result.alreadyInstalled, true, '已安装包直接回报现状')
+  assert.equal(installCalls.length, 0)
+  const updated = await dispatch(pluginDeps, { action: 'plugin-update', id: 'p1' })
+  assert.equal(updated.ok, true)
+  assert.equal(updated.result.application, 'applied')
+  assert.equal(updated.result.from, '1.2.0')
+  assert.equal(updated.result.to, '1.3.0')
+  assert.equal(updated.result.version, '1.3.0')
+  assert.deepEqual(updateCalls, [{ name: '@acme/dsh-remote', version: '1.3.0' }])
+  assert.equal((await dispatch({ ...pluginDeps, getPluginManager: () => undefined }, { action: 'plugin-update', id: 'p1' }).catch((error) => error)).code, 'PLUGIN_MANAGER_UNAVAILABLE')
+  installedBundles = []
+  const installed = await dispatch(pluginDeps, { action: 'plugin-install', id: 'p1' })
+  assert.equal(installed.result.application, 'applied')
+  assert.equal(installed.result.alreadyInstalled, undefined)
+  assert.equal(installed.result.version, '1.3.0')
+  assert.deepEqual(installCalls, [{ spec: '@acme/dsh-remote', options: { enabled: true } }])
+  const notInstalledRemove = await dispatch(pluginDeps, { action: 'plugin-uninstall', id: 'p1' })
+  assert.equal(notInstalledRemove.result.alreadyUninstalled, true, '未安装包卸载直接回现状')
+  assert.equal(removeCalls.length, 0)
+  installedBundles = [{ name: '@acme/dsh-remote', installed: true, version: '1.3.0', enabled: true }]
+  const removed = await dispatch(pluginDeps, { action: 'plugin-uninstall', id: 'p1' })
+  assert.equal(removed.ok, true)
+  assert.equal(removed.result.changed, true)
+  assert.equal(removed.result.application, 'applied')
+  assert.equal(removed.result.stage, 'remove')
+  assert.deepEqual(removeCalls, ['@acme/dsh-remote'])
+  // 站点目录里没有的本机插件:客户端直接带包名卸载,不再请求站点详情
+  installedBundles = [{ name: 'local-only-plugin', installed: true, version: '0.1.0', enabled: true }]
+  const localRemoved = await dispatch({
+    ...pluginDeps,
+    market: { pluginDetail: async () => { throw new Error('不应请求站点详情') } },
+  }, { action: 'plugin-uninstall', name: 'local-only-plugin', spec: 'local-only-plugin' })
+  assert.equal(localRemoved.ok, true)
+  assert.equal(localRemoved.result.application, 'applied')
+  assert.deepEqual(removeCalls, ['@acme/dsh-remote', 'local-only-plugin'])
+  assert.equal((await dispatch({ ...pluginDeps, getPluginManager: () => undefined }, { action: 'plugin-uninstall', id: 'p1' }).catch((error) => error)).code, 'PLUGIN_MANAGER_UNAVAILABLE')
+  assert.equal((await dispatch({ ...pluginDeps, getPluginManager: () => undefined }, { action: 'plugin-installed' }).catch((error) => error)).code, 'PLUGIN_MANAGER_UNAVAILABLE')
+  // 插件端发布:校验包名/标题后透传到站点,不接受 @scope(站点按裸包收录)
+  const published = await dispatch(pluginDeps, {
+    action: 'plugin-publish', name: 'dsh-new-plugin', title: '新插件', detail: '一句话亮点',
+    categoryId: 'office', tags: ['a', 'b'], screenshots: ['https://skillpie.cn/a.png'], readme: '# 说明',
+  })
+  assert.equal(published.ok, true)
+  assert.equal(published.plugin.name, 'dsh-new-plugin')
+  assert.deepEqual(publishCalls.at(-1), {
+    name: 'dsh-new-plugin', title: '新插件', detail: '一句话亮点',
+    readme: '# 说明', categoryId: 'office',
+    tags: ['a', 'b'], screenshots: ['https://skillpie.cn/a.png'],
+  })
+  assert.equal((await dispatch(pluginDeps, { action: 'plugin-publish', name: '@scope/foo', title: 'x' }).catch((error) => error)).code, 'BAD_REQUEST')
+  assert.equal((await dispatch(pluginDeps, { action: 'plugin-publish', name: 'dsh-ok', title: '' }).catch((error) => error)).code, 'BAD_REQUEST')
+  assert.equal((await dispatch(pluginDeps, { action: 'plugin-publish', name: 'dsh-ok', title: 'x', tags: 'a' }).catch((error) => error)).code, 'BAD_REQUEST')
+  assert.deepEqual(await dispatch(pluginDeps, { action: 'plugin-mine' }), {
+    ok: true,
+    plugins: [{ id: 'own-1', name: 'dsh-own', spec: 'dsh-own', version: '0.1.0', title: '我的插件', isFeatured: false }],
+  })
+
   const failing = createOpenExternal({ platform: 'darwin', run: async () => { throw new Error('spawn open ENOENT') } })
   assert.equal((await failing('https://skillpie.cn/').catch((error) => error)).code, 'OPEN')
 

@@ -183,6 +183,49 @@ function absoluteAvatar(url, baseUrl) {
   return /^https?:\/\//i.test(abs) ? abs : null
 }
 
+/** 插件字段规范化:与技能无关,列表与详情共用。 */
+function toPlugin(plugin, baseUrl) {
+  const homepage = str(plugin?.homepage)
+  let safeHomepage = null
+  if (homepage) {
+    try {
+      const url = new URL(homepage, `${baseUrl}/`)
+      if (url.protocol === 'http:' || url.protocol === 'https:') safeHomepage = url.toString()
+    } catch {
+      safeHomepage = null
+    }
+  }
+  const category = plugin?.category
+  const readme = plugin?.readme
+  return {
+    id: str(plugin?.id),
+    name: str(plugin?.name),
+    title: str(plugin?.title) || str(plugin?.name),
+    detail: str(plugin?.detail),
+    description: str(plugin?.description),
+    version: str(plugin?.version),
+    spec: str(plugin?.spec),
+    homepage: safeHomepage,
+    author: str(plugin?.author) || str(plugin?.ownerDisplayName) || str(plugin?.owner?.displayName),
+    ownerAvatarUrl: absoluteAvatar(
+      str(plugin?.ownerAvatarUrl) || str(plugin?.owner?.avatarUrl),
+      baseUrl,
+    ),
+    icon: absoluteAvatar(str(plugin?.icon), baseUrl),
+    // 旧版站点接口不返回 isFeatured(只回精选插件),缺字段按精选处理
+    isFeatured: plugin?.isFeatured !== false,
+    categoryId: str(plugin?.categoryId) || str(category?.id) || null,
+    categoryName: str(category?.displayName) || str(category?.name) || str(plugin?.categoryName),
+    tags: Array.isArray(plugin?.tags) ? plugin.tags.map((tag) => str(tag)).filter(Boolean).slice(0, 12) : [],
+    stars: toFiniteNumber(plugin?.stars),
+    downloads: toFiniteNumber(plugin?.downloads),
+    screenshots: Array.isArray(plugin?.screenshots)
+      ? plugin.screenshots.map((url) => absoluteAvatar(str(url), baseUrl)).filter(Boolean).slice(0, 8)
+      : [],
+    readme: typeof readme === 'string' ? readme : '',
+  }
+}
+
 /** 宽松解析 SKILL.md frontmatter,给「已安装」列表与「发布技能」预填用。 */
 export function parseFrontmatter(text) {
   const meta = { title: null, description: null, category: null }
@@ -306,6 +349,66 @@ export function createMarket(options = {}) {
           skillCount: category?.skillCount != null && Number.isFinite(Number(category.skillCount)) ? Number(category.skillCount) : null,
         }))
         .filter((category) => category.id !== '')
+    },
+
+    async plugins(options = {}) {
+      const size = Math.min(100, Math.max(1, toFiniteNumber(options.limit, 20) || 20))
+      const params = new URLSearchParams({ limit: String(size) })
+      if (typeof options.query === 'string' && options.query.trim()) params.set('query', options.query.trim())
+      if (typeof options.categoryId === 'string' && options.categoryId.trim()) params.set('categoryId', options.categoryId.trim())
+      if (typeof options.cursor === 'string' && options.cursor.trim()) params.set('cursor', options.cursor.trim())
+      if (typeof options.sort === 'string' && options.sort.trim()) params.set('sort', options.sort.trim())
+      const data = await requestJson(fetchImpl, `${baseUrl}/api/plugins?${params.toString()}`)
+      const plugins = (Array.isArray(data?.plugins) ? data.plugins : [])
+        .map((plugin) => toPlugin(plugin, baseUrl))
+        .filter((plugin) => plugin.id !== '')
+      return {
+        plugins,
+        nextCursor: data?.hasNextPage && data?.nextCursor ? String(data.nextCursor) : null,
+      }
+    },
+
+    async pluginCategories() {
+      const data = await requestJson(fetchImpl, `${baseUrl}/api/plugin-categories`)
+      return (Array.isArray(data?.categories) ? data.categories : [])
+        .map((category) => ({
+          id: str(category?.id),
+          name: str(category?.name),
+          displayName: str(category?.displayName) || str(category?.name),
+          // 该分类下的插件数(站点新增字段,老版本没有 → null)
+          pluginCount: category?.pluginCount != null && Number.isFinite(Number(category.pluginCount)) ? Number(category.pluginCount) : null,
+        }))
+        .filter((category) => category.id !== '')
+    },
+
+    /** 当前用户发布的插件(需登录):GET /api/user/me/plugins */
+    async myPlugins() {
+      const token = await getToken()
+      if (!token) throw new SkillpieError('请先登录', 'UNAUTHORIZED')
+      const data = await requestJson(fetchImpl, `${baseUrl}/api/user/me/plugins`, { token })
+      return (Array.isArray(data?.plugins) ? data.plugins : [])
+        .map((plugin) => toPlugin(plugin, baseUrl))
+        .filter((plugin) => plugin.id !== '')
+    },
+
+    async pluginDetail(id) {
+      const pluginId = str(id)
+      if (!pluginId) throw new SkillpieError('缺少插件 id', 'BAD_REQUEST')
+      const data = await requestJson(fetchImpl, `${baseUrl}/api/plugins/${encodeURIComponent(pluginId)}`)
+      return toPlugin(data?.plugin ?? data, baseUrl)
+    },
+
+    /** 提交收录插件(需登录):字段约束与站点 POST /api/user/me/plugins 一致。 */
+    async publishPlugin(input = {}) {
+      const token = await getToken()
+      if (!token) throw new SkillpieError('请先登录', 'UNAUTHORIZED')
+      const data = await requestJson(fetchImpl, `${baseUrl}/api/user/me/plugins`, {
+        method: 'POST',
+        token,
+        body: input,
+      })
+      const plugin = data?.plugin
+      return plugin ? toPlugin(plugin, baseUrl) : null
     },
 
 

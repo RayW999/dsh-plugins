@@ -182,7 +182,7 @@ const sandbox = {
   IntersectionObserver: FakeIntersectionObserver,
   document,
   sessionStorage: { getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
-  Intl, Date, JSON, Number, String, Array, Object, Set, Math, Error, Promise, console, setTimeout, clearTimeout,
+  Intl, Date, JSON, Number, String, Array, Object, Set, Math, Error, Promise, URL, console, setTimeout, clearTimeout,
   setInterval: (fn, ms) => { const id = ++timerSeq; intervals.set(id, { fn, ms }); return id },
   clearInterval: (id) => intervals.delete(id),
   fetch: async (url, init) => {
@@ -217,6 +217,11 @@ const LATEST = [
   { id: '10', name: 'Nacos', normalizedName: 'nacos', ownerUserId: 'u9', category: '开发工具', description: '服务注册与配置中心', isFree: true, price: 0, downloadCount: 8120, likeCount: 3, isFeatured: false, ownerDisplayName: '林春成', ownerAvatarUrl: '/uploads/avatars/u1.png', versionNo: 12, updatedAt: now },
   { id: '11', name: 'Redis 工具', normalizedName: 'redis', ownerUserId: 'u9', category: '开发工具', description: '缓存查询', isFree: true, price: 0, downloadCount: 61, likeCount: 0, isFeatured: false, ownerDisplayName: 'SkillPie', updatedAt: now },
 ]
+const PLUGINS = [
+  { id: 'p1', name: '@deepseek-ai/dsh-remote', title: '远程控制', detail: '从浏览器操作本机 DSH', description: '远程访问与中转', version: '1.6.0', spec: '@deepseek-ai/dsh-remote', homepage: 'https://github.com/skillpie/dsh-remote', author: 'SkillPie', ownerAvatarUrl: 'https://skillpie.cn/uploads/avatars/u1.png', icon: 'https://skillpie.cn/uploads/plugins/remote.svg', isFeatured: true, categoryId: 'tools', categoryName: '开发工具', tags: ['远程'], stars: 128, downloads: 3400, screenshots: ['https://raw.githubusercontent.com/skillpie/dsh-remote/HEAD/assets/shot-1.png', 'https://skillpie.cn/uploads/shot-2.png'], readme: '# 远程控制\r\n\r\n**远程访问**说明\r\n\r\n- 第一条\r\n- 第二条\r\n\r\n```js\r\nconsole.log(1)\r\n```\r\n\r\n![截图](https://skillpie.cn/uploads/remote.png)\r\n\r\n![仓库截图](assets/remote.png)\r\n\r\n<details>\r\n<summary>展开截图</summary>\r\n\r\n![内嵌图](docs/screenshots/embedded.png)\r\n\r\n</details>\r\n\r\n[官网](https://skillpie.cn)' },
+  { id: 'p2', name: 'dsh-market', title: '插件市场', detail: '发现社区插件', description: '', version: '0.2.0', spec: 'dsh-market', homepage: null, author: 'SkillPie', icon: null, isFeatured: false, categoryId: 'office', categoryName: '办公效率', tags: [], stars: 5, downloads: 99, screenshots: [], readme: '' },
+  { id: 'p3', name: 'dsh-extra', title: '扩展插件', detail: '第二页插件', description: '', version: '1.0.0', spec: 'dsh-extra', homepage: null, author: 'SkillPie', icon: null, isFeatured: true, categoryId: 'tools', categoryName: '开发工具', tags: [], stars: 1, downloads: 2, screenshots: [], readme: '' },
+]
 const scenario = {
   user: null,
   purchased: false,
@@ -229,11 +234,58 @@ const scenario = {
   publishError: null, // { code, error }:publish 一律失败的开关
   emptyList: false, // 列表直接回空(不限条件)
   hasMoreAfterExclude: false, // 一页全被剔掉(都是已安装)却还有下一页
+  pluginsNext: false, // 插件列表第一页之后还有一页
+  pluginOpened: null, // 点「打开插件主页」时由桩记下 id
+  pluginInstalled: [], // 宿主 pluginManager 已安装包名
+  pluginInstalledMeta: {}, // 按包名补充宿主 pluginManager 的 spec/description/meta
+  pluginInstalledVersion: '1.0.0', // 宿主 pluginManager 报告的已安装版本
+  pluginInstalledUpdatable: false, // 宿主 pluginManager 报告的是否可更新
+  pluginPublishKind: null, // 旧版打开官网的 kind(保留防误断言)
+  pluginPublishPayload: null,
+  pluginInstallError: null,
+  pluginInstallApplication: 'applied',
+  pluginMinePlugins: [], // 「我的发布」返回的插件
 }
 function respond(body) {
   switch (body.action) {
     case 'me': return { ok: true, user: scenario.user, expiresAt: scenario.user ? now + 1e8 : null, loggedInAt: scenario.user ? now : null }
     case 'categories': return { ok: true, categories: [{ id: 'common', name: 'common', displayName: '通用技能', skillCount: 1200 }, { id: 'effeciency', name: 'effeciency', displayName: '办公效率' }] }
+    case 'plugin-categories': return { ok: true, categories: [{ id: 'tools', name: 'tools', displayName: '开发工具', pluginCount: 2 }, { id: 'office', name: 'office', displayName: '办公效率', pluginCount: 1 }] }
+    case 'plugins': {
+      const q = typeof body.query === 'string' ? body.query.trim().toLowerCase() : ''
+      const matched = PLUGINS.filter((plugin) => !body.categoryId || plugin.categoryId === body.categoryId)
+        .filter((plugin) => !q || `${plugin.name} ${plugin.title} ${plugin.detail} ${plugin.description}`.toLowerCase().includes(q))
+      if (body.sort === 'latest') return { ok: true, plugins: matched, nextCursor: null }
+      if (body.cursor === 'cursor-p2') return { ok: true, plugins: matched.slice(1), nextCursor: null }
+      if (scenario.pluginsNext) return { ok: true, plugins: matched.slice(0, 1), nextCursor: matched.length > 1 ? 'cursor-p2' : null }
+      return { ok: true, plugins: matched, nextCursor: null }
+    }
+    case 'plugin-detail': return { ok: true, detail: PLUGINS.find((plugin) => plugin.id === body.id) }
+    case 'plugin-mine': return { ok: true, plugins: scenario.pluginMinePlugins }
+    case 'plugin-publish': scenario.pluginPublishPayload = body; return { ok: true, plugin: { id: 'new-plugin', name: body.name, title: body.title } }
+    case 'plugin-open': scenario.pluginOpened = body.id; return { ok: true, url: PLUGINS.find((plugin) => plugin.id === body.id)?.homepage || '' }
+    case 'plugin-installed': return { ok: true, plugins: scenario.pluginInstalled.map((name) => ({ name, version: scenario.pluginInstalledVersion, enabled: true, updatable: scenario.pluginInstalledUpdatable, ...(scenario.pluginInstalledMeta[name] || {}) })) }
+    case 'plugin-install': {
+      if (scenario.pluginInstallError) return { ok: false, error: scenario.pluginInstallError, code: 'INTERNAL' }
+      const plugin = PLUGINS.find((item) => item.id === body.id)
+      const spec = plugin?.spec || plugin?.name || ''
+      if (plugin && !scenario.pluginInstalled.includes(spec)) scenario.pluginInstalled.push(spec)
+      return { ok: true, result: { changed: true, application: scenario.pluginInstallApplication, stage: 'install', target: spec, bundle: spec, version: plugin?.version || '', enabled: true } }
+    }
+    case 'plugin-uninstall': {
+      const plugin = PLUGINS.find((item) => item.id === body.id)
+      const spec = plugin?.spec || plugin?.name || body.spec || body.name || ''
+      const index = scenario.pluginInstalled.indexOf(spec)
+      if (index >= 0) scenario.pluginInstalled.splice(index, 1)
+      return { ok: true, result: { changed: index >= 0, application: 'applied', stage: 'remove', target: spec, bundle: index >= 0 ? spec : null, version: plugin?.version || '', enabled: false, alreadyUninstalled: index < 0 } }
+    }
+    case 'plugin-update': {
+      const plugin = PLUGINS.find((item) => item.id === body.id)
+      const spec = plugin?.spec || plugin?.name || ''
+      const targetVersion = plugin?.version || ''
+      scenario.pluginInstalledVersion = targetVersion
+      return { ok: true, result: { changed: true, application: 'applied', stage: 'install', target: spec, bundle: spec, version: targetVersion, enabled: true, from: '1.0.0', to: targetVersion, step: 'install' } }
+    }
     // 场景里只记名字;宿主真实返回的是 { normalizedName, title, description, managed, installedAt } 对象
     case 'installed': return { ok: true, skills: scenario.installed.map((name) => ({ normalizedName: name, title: SKILLS.find((skill) => skill.normalizedName === name)?.name ?? name, description: '', managed: true, installedAt: now })) }
     case 'purchases': return { ok: true, purchases: scenario.purchased ? [{ skillId: '2', skillName: 'Diagram', normalizedName: 'diagram', price: 299, purchasedAt: 'x' }] : [] }
@@ -280,7 +332,7 @@ function respond(body) {
     }
     case 'pair-start': return { ok: true, code: 'c1', loginUrl: 'https://skillpie.cn/login?login_code=c1', expiresAt: now + 9e5, opened: scenario.pairOpened }
     case 'pair-poll': return { ok: true, status: scenario.pollStatus, user: scenario.pollStatus === 'authorized' ? { id: 'u1', username: 'jensen', displayName: 'Jensen' } : undefined }
-    case 'open-external': return { ok: true, url: `https://skillpie.cn/skills?skill=${body.name ?? ''}` }
+    case 'open-external': scenario.pluginPublishKind = body.kind === 'plugin' ? body.kind : scenario.pluginPublishKind; return { ok: true, url: `https://skillpie.cn/skills?skill=${body.name ?? ''}` }
     case 'open-url': return { ok: true, url: body.url }
     case 'recharge-packages': return { ok: true, packages: [{ id: 'sp100', points: 100, price: 10, bonus: 0 }, { id: 'sp650', points: 650, price: 59, bonus: 60 }, { id: 'sp4990', points: 4990, price: 399, bonus: 1000, badge: '最划算' }] }
     case 'membership': return { ok: true, membership: scenario.membership }
@@ -424,7 +476,7 @@ const scrolls = []
 const fakeRail = {
   scrollLeft: 0, scrollWidth: 2664, clientWidth: 912,
   scrollTo: (options) => { scrolls.push(options.left); fakeRail.scrollLeft = options.left },
-  querySelectorAll: (selector) => (selector === '[data-skill-name]' ? Array.from({ length: 9 }, () => ({ getBoundingClientRect: () => ({ width: 296 }) })) : []),
+  querySelectorAll: (selector) => (selector === '[data-skill-name],[data-plugin-id]' ? Array.from({ length: 9 }, () => ({ getBoundingClientRect: () => ({ width: 296 }) })) : []),
 }
 railEl.props.ref.current = fakeRail
 assert.ok([...intervals.values()].some((timer) => timer.ms === 5000), '挂了 5 秒的自动翻页定时器')
@@ -459,6 +511,7 @@ assert.ok(textOf(diagram).includes('299积分') && !findAll(diagram, (n) => n.ke
 assert.ok(buttonNamed(diagram, '299积分'), '未登录时付费技能也显示「N积分」(点了先走配对登录)')
 assert.ok(buttonNamed(tree, '登录 SkillPie'), '未登录显示登录按钮')
 assert.ok(buttonNamed(tree, '已安装'), '已安装入口')
+assert.ok(hasClass(buttonNamed(tree, '已安装'), 'dsh-skillpie-button') && hasClass(buttonNamed(tree, '已安装'), 'dsh-skillpie-button-sm'), '技能库已安装按钮与插件库同款按钮样式')
 assert.equal(strips(tree).length, 0, '没有进行中的流程时不出条幅')
 
 // 筛选:免费 → list 带 filter=free;排序/分类变化同样触发重取
@@ -766,7 +819,8 @@ assert.ok(textOf(tree).includes('一句话生成架构图'), '详情显示介绍
 assert.ok(textOf(tree).includes('付费技能,购买后可查看完整 SKILL.md'), '付费未解锁不给全文')
 // 未登录时付费技能同样显示「N积分」(点了会先走配对登录,再弹解锁确认)
 assert.ok(buttonNamed(tree, '299积分') && buttonNamed(tree, '在官网打开'), '详情页有「N积分」与官网入口')
-buttonTitled(tree, dictionaries.zh.back).props.onClick() // 详情页左上角的图标返回键
+assert.ok(dialogs(tree).some((node) => textOf(node).includes(dictionaries.zh.openSite)), '技能详情以弹窗打开')
+buttonTitled(dialogs(tree)[0], dictionaries.zh.dismiss).props.onClick()
 tree = await frame(Component)
 scenario.user = { id: 'u1', username: 'jensen', displayName: 'Jensen', skillPoints: 8489 }
 buttonTitled(tree, dictionaries.zh.refresh).props.onClick() // 刷新会连同 me 一起重取
@@ -775,7 +829,7 @@ assert.ok(buttonNamed(tree, 'Jensen'), '刷新会重取 me')
 buttonTitled(cards(tree).find((card) => card.props['data-skill-name'] === 'diagram'), SKILLS[1].description).props.onClick()
 tree = await frame(Component)
 assert.ok(buttonNamed(tree, '299积分'), '登录后付费未购买仍是「N积分」')
-buttonTitled(tree, dictionaries.zh.back).props.onClick()
+buttonTitled(dialogs(tree)[0], dictionaries.zh.dismiss).props.onClick()
 tree = await frame(Component)
 assert.equal(cards(tree).length, 2, '回到列表:已安装的(Grill)不显示')
 buttonNamed(tree, '已安装').props.onClick()
@@ -788,9 +842,10 @@ assert.equal(textOf(findAll(cards(tree)[0], (n) => hasClass(n, 'dsh-skillpie-inv
 buttonNamed(cards(tree)[0], 'Grill').props.onClick()
 tree = await frame(Component)
 assert.equal(callsOf('skill-file').at(-1).name, 'grill')
-assert.ok(textOf(tree).includes('# grill'), '显示 SKILL.md 内容')
+assert.ok(findAll(tree, (n) => hasClass(n, 'dsh-skillpie-markdown')).length >= 1, 'SKILL.md 以 Markdown 渲染')
+assert.ok(!textOf(tree).includes('# grill') && textOf(tree).includes('grill'), '显示渲染后的 SKILL.md 标题与正文')
 assert.ok(textOf(tree).includes('/grill'), '文件视图里也带调用标签')
-buttonNamed(tree, '返回已安装').props.onClick()
+buttonTitled(dialogs(tree)[0], dictionaries.zh.dismiss).props.onClick()
 tree = await frame(Component)
 // 卸载要点两下:第一下只变文案,不真删
 buttonNamed(tree, '卸载').props.onClick()
@@ -1437,6 +1492,310 @@ assert.equal(callsOf('pair-start').length, pairsBeforeLate, '已登录用户不�
 assert.deepEqual(cardNames(), ['grill'])
 unmount()
 assert.equal(focusListeners.size, 0)
+
+/* ── 技能 / 插件 Segmented 与插件列表 ─────────────────────────────────── */
+{
+  scenario.installed = ['grill']
+  scenario.user = { id: 'u1', username: 'jensen', displayName: 'Jensen', skillPoints: 5000 }
+  scenario.pluginsNext = true
+  scenario.pluginInstalled = ['@deepseek-ai/dsh-remote']
+  scenario.pluginPublishKind = null
+  scenario.pluginPublishPayload = null
+  scenario.pluginInstallError = null
+  scenario.pluginInstallApplication = 'applied'
+  tree = render(React.createElement(Component))
+  flushEffects()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.ok(buttonNamed(tree, dictionaries.zh.modeSkill) && buttonNamed(tree, dictionaries.zh.modePlugin), '市场顶部有「技能 / 插件」Segmented')
+  assert.equal(callsOf('plugins').length, 0, '默认技能模式不拉插件列表')
+  buttonNamed(tree, dictionaries.zh.modePlugin).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const pluginCards = () => findAll(tree, (n) => n.type === 'li' && hasClass(n, 'dsh-skillpie-plugin-card'))
+  const pluginListCalls = () => callsOf('plugins').filter((call) => call.sort !== 'latest')
+  const pluginLatestCalls = () => callsOf('plugins').filter((call) => call.sort === 'latest')
+  const featuredTags = (node) => findAll(node, (n) => hasClass(n, 'dsh-skillpie-tag-feature'))
+  assert.equal(pluginListCalls().length, 1, '切到插件模式才拉插件列表')
+  assert.equal(pluginLatestCalls().length, 1, '切到插件模式才拉最近收录插件')
+  assert.equal(pluginListCalls().at(-1).limit, 24)
+  assert.equal(pluginLatestCalls().at(-1).limit, 15, '最近收录一次多取一些再截取')
+  assert.equal(findAll(tree, (n) => n.type === 'h3' && textOf(n) === dictionaries.zh.featuredPluginTitle).length, 1, '插件主列表带精选插件标题')
+  assert.equal(findAll(tree, (n) => n.type === 'li' && hasClass(n, 'dsh-skillpie-plugin-rail-card')).length, 3, '插件最近收录栏展示卡片')
+  assert.equal(pluginCards().length, 1, '首屏显示第一页插件卡')
+  assert.equal(buttonNamed(tree, dictionaries.zh.modePlugin).props['aria-selected'], 'true')
+  assert.ok(!buttonNamed(tree, dictionaries.zh.publish), '插件模式不显示技能发布按钮')
+  assert.ok(buttonNamed(tree, dictionaries.zh.pluginPublish), '插件模式有发布插件入口')
+  assert.equal(findAll(tree, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-plugin-installed-toggle')).length, 1, '插件模式有已安装入口')
+  assert.equal(findAll(pluginCards()[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-plugin-icon')).length, 1, '有图的插件显示站点图标')
+  assert.equal(findAll(pluginCards()[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-avatar')).length, 1, '插件作者显示站点头像')
+  assert.equal(findAll(pluginCards()[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-avatar'))[0].props.src, 'https://skillpie.cn/uploads/avatars/u1.png')
+  assert.equal(featuredTags(pluginCards()[0]).length, 1, '精选插件带精选标签')
+  assert.equal(buttonNamed(pluginCards()[0], dictionaries.zh.installed).props.disabled, true, '本机已装的插件按钮显示已安装')
+  buttonNamed(tree, dictionaries.zh.pluginPublish).props.onClick()
+  tree = await frame(Component)
+  const publishDialog = dialogs(tree).find((node) => textOf(node).includes(dictionaries.zh.pluginPublishDialogTitle))
+  assert.ok(publishDialog, '发布插件在插件端弹窗完成,不跳官网')
+  assert.equal(scenario.pluginPublishKind, null, '发布插件不调用打开官网')
+  assert.ok(!textOf(publishDialog).includes('从本机插件'), '发布插件不是从本机插件发布,表单照官网')
+  assert.equal(findAll(publishDialog, (n) => n.type === 'details').length, 0, '发布插件不带高级选项,其余交给同步机制')
+  const publishField = (label) => findAll(dialogs(tree)[0], (node) => (node.type === 'input' || node.type === 'textarea') && node.props['aria-label'] === label)[0]
+  publishField(dictionaries.zh.pluginPublishName).props.onChange({ target: { value: 'dsh-new-plugin' } })
+  tree = await frame(Component)
+  publishField(dictionaries.zh.pluginPublishTitleLabel).props.onChange({ target: { value: '新插件' } })
+  tree = await frame(Component)
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginPublishSubmit).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.deepEqual(
+    { name: scenario.pluginPublishPayload?.name, title: scenario.pluginPublishPayload?.title },
+    { name: 'dsh-new-plugin', title: '新插件' },
+    '插件发布直接调用宿主 plugin-publish',
+  )
+  buttonTitled(dialogs(tree)[0], dictionaries.zh.dismiss).props.onClick()
+  tree = await frame(Component)
+  assert.equal(findAll(tree, (n) => n.type === 'input' && n.props.placeholder === dictionaries.zh.searchPlaceholderPlugin).length, 1, '搜索框切到插件搜索')
+  assert.ok(buttonNamed(tree, '开发工具(2)') && buttonNamed(tree, '办公效率(1)') && buttonNamed(tree, '全部(3)'), '插件分类单独渲染并带数量')
+  const beforePaging = pluginListCalls().length
+  io.fire(true)
+  tree = await frame(Component)
+  assert.equal(pluginListCalls().length, beforePaging + 1, '插件列表支持自动翻页')
+  assert.equal(pluginListCalls().at(-1).cursor, 'cursor-p2')
+  assert.equal(pluginCards().length, 3, '第二页插件追加到列表')
+  assert.ok(findAll(pluginCards()[1], (n) => hasClass(n, 'dsh-skillpie-plugin-icon-fallback')).length === 1
+    && findAll(pluginCards()[1], (n) => n.type === 'svg').length >= 1, '未配图标的插件退回通用插件图标')
+  assert.equal(findAll(pluginCards()[1], (n) => hasClass(n, 'dsh-skillpie-avatar-fallback')).length, 1, '没配头像的作者退回首字圆点')
+  assert.equal(featuredTags(pluginCards()[1]).length, 0, '非精选插件不显示精选标签')
+  assert.equal(featuredTags(pluginCards()[2]).length, 1, '精选标签按插件字段展示')
+  const installBefore = callsOf('plugin-install').length
+  buttonNamed(pluginCards()[1], dictionaries.zh.install).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(callsOf('plugin-install').length, installBefore + 1, '点安装按钮调宿主 plugin-install')
+  assert.equal(callsOf('plugin-install').at(-1).id, 'p2')
+  assert.ok(scenario.pluginInstalled.includes('dsh-market'), '安装成功后本机插件清单更新')
+  assert.equal(buttonNamed(pluginCards()[1], dictionaries.zh.installed).props.disabled, true, '安装后按钮变成已安装')
+  assert.ok(stripText(tree).includes('已安装「插件市场」'), '安装成功有提示')
+  const installedToggle = () => findAll(tree, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-plugin-installed-toggle'))[0]
+  installedToggle().props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(pluginCards().length, 2, '已安装筛选只留本机已装插件')
+  assert.equal(installedToggle().props['aria-pressed'], 'true')
+  installedToggle().props.onClick()
+  tree = await frame(Component)
+  assert.equal(pluginCards().length, 3, '再点一次恢复全部插件')
+  buttonNamed(tree, '办公效率(1)').props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(pluginListCalls().at(-1).categoryId, 'office', '插件分类筛选传给站点')
+  assert.equal(pluginCards().length, 1)
+  buttonNamed(tree, '全部(3)').props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  searchInput().props.onChange({ target: { value: '远程控制' } })
+  tree = await frame(Component)
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  tree = await frame(Component)
+  assert.equal(pluginListCalls().at(-1).query, '远程控制', '插件搜索词防抖后传给站点')
+  const nameButton = findAll(pluginCards()[0], (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-card-name'))[0]
+  nameButton.props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.ok(dialogs(tree).length === 1 && textOf(dialogs(tree)[0]).includes('远程访问说明'), '插件详情弹窗展示 README')
+  assert.equal(findAll(dialogs(tree)[0], (n) => n.type === 'div' && hasClass(n, 'dsh-skillpie-markdown')).length, 1, 'README 按 Markdown 渲染')
+  assert.equal(findAll(dialogs(tree)[0], (n) => n.type === 'h1' && hasClass(n, 'dsh-skillpie-markdown-h1')).length, 1, 'Markdown 标题')
+  assert.equal(textOf(findAll(dialogs(tree)[0], (n) => n.type === 'strong')[0]), '远程访问', 'Markdown 加粗')
+  assert.equal(findAll(dialogs(tree)[0], (n) => n.type === 'li').length, 2, 'Markdown 列表')
+  assert.equal(findAll(dialogs(tree)[0], (n) => n.type === 'pre' && hasClass(n, 'dsh-skillpie-markdown-pre')).length, 1, 'Markdown 代码块')
+  const readmeLink = findAll(dialogs(tree)[0], (n) => n.type === 'a' && n.props.href === 'https://skillpie.cn')[0]
+  assert.ok(readmeLink && readmeLink.props.target === '_blank' && readmeLink.props.rel === 'noopener noreferrer', 'Markdown 链接新窗口打开')
+  const readmeImages = findAll(dialogs(tree)[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-markdown-image'))
+  assert.equal(readmeImages.length, 3, 'Markdown 图片(含 details 内的图片)')
+  assert.ok(readmeImages.some((n) => n.props.src === 'https://cdn.jsdelivr.net/npm/@deepseek-ai/dsh-remote@1.6.0/assets/remote.png'), 'README 相对图片优先按 npm 包 CDN 解析')
+  const embeddedImage = readmeImages.find((n) => n.props.src === 'https://cdn.jsdelivr.net/npm/@deepseek-ai/dsh-remote@1.6.0/docs/screenshots/embedded.png')
+  assert.ok(embeddedImage, 'details 块里的 Markdown 图片也会渲染且走 npm 包 CDN')
+  assert.ok(!textOf(dialogs(tree)[0]).includes('![内嵌图]'), 'details 里的图片不再以原始 Markdown 文本显示')
+  embeddedImage.props.onError()
+  tree = await frame(Component)
+  const unpkgImage = findAll(dialogs(tree)[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-markdown-image'))
+    .find((n) => n.props.src === 'https://unpkg.com/@deepseek-ai/dsh-remote@1.6.0/docs/screenshots/embedded.png')
+  assert.ok(unpkgImage, 'npm CDN 失败后回退到 unpkg')
+  const shotImages = findAll(dialogs(tree)[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-plugin-screenshot'))
+  assert.equal(shotImages.length, 2, '插件详情弹窗显示截图')
+  assert.equal(shotImages[0].props.src, 'https://cdn.jsdelivr.net/gh/skillpie/dsh-remote@main/assets/shot-1.png', 'GitHub raw 截图优先走 jsdelivr 镜像')
+  assert.equal(shotImages[1].props.src, 'https://skillpie.cn/uploads/shot-2.png', '普通截图地址原样显示')
+  shotImages[0].props.onError()
+  tree = await frame(Component)
+  const rawShot = findAll(dialogs(tree)[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-plugin-screenshot'))[0]
+  assert.equal(rawShot.props.src, 'https://raw.githubusercontent.com/skillpie/dsh-remote/HEAD/assets/shot-1.png', '镜像加载失败回退到原始 raw 地址')
+  assert.equal(findAll(dialogs(tree)[0], (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-avatar')).length, 1, '详情弹窗也显示作者头像')
+  assert.equal(featuredTags(dialogs(tree)[0]).length, 1, '插件详情弹窗带精选标签')
+  buttonNamed(tree, dictionaries.zh.pluginOpenHomepage).props.onClick()
+  tree = await frame(Component)
+  assert.equal(callsOf('plugin-open').length, 1, '打开插件主页走宿主 openExternal')
+  assert.equal(scenario.pluginOpened, 'p1')
+  assert.ok(!buttonNamed(dialogs(tree)[0], dictionaries.zh.installed), '已安装插件详情不再显示禁用的安装按钮')
+  const uninstallButton = buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstall)
+  assert.ok(uninstallButton, '已安装插件详情显示卸载按钮')
+  uninstallButton.props.onClick()
+  tree = await frame(Component)
+  assert.ok(buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstallConfirm), '卸载前需二次确认')
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstallCancel).props.onClick()
+  tree = await frame(Component)
+  assert.ok(buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstall) && !buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstallConfirm), '取消卸载回到初始状态')
+  const uninstallBefore = callsOf('plugin-uninstall').length
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstall).props.onClick()
+  tree = await frame(Component)
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstallConfirm).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(callsOf('plugin-uninstall').length, uninstallBefore + 1, '确认卸载调用宿主 plugin-uninstall')
+  assert.equal(callsOf('plugin-uninstall').at(-1).id, 'p1')
+  assert.ok(!scenario.pluginInstalled.includes('@deepseek-ai/dsh-remote'), '卸载后本机插件清单移除')
+  assert.equal(dialogs(tree).length, 0, '卸载成功后关闭详情弹窗')
+  assert.ok(stripText(tree).includes('已卸载「远程控制」'), '卸载成功有提示')
+  assert.equal(buttonNamed(pluginCards()[0], dictionaries.zh.install).props.disabled, false, '卸载后列表卡片恢复安装按钮')
+  scenario.pluginsNext = false
+  scenario.pluginInstalled = []
+  unmount()
+}
+
+/* ── 已安装插件:站点目录里没有的本机插件也能显示/详情/卸载 ───────────── */
+{
+  scenario.installed = []
+  scenario.pluginsNext = false
+  scenario.pluginInstalled = ['@deepseek-ai/dsh-remote', 'local-only-plugin']
+  scenario.pluginInstalledMeta = {
+    'local-only-plugin': {
+      spec: 'local-only-plugin',
+      description: '本地说明',
+      meta: {
+        title: { zh: '本地插件', en: 'Local plugin' },
+        description: { zh: '本机元数据描述' },
+        icon: 'https://skillpie.cn/uploads/local.svg',
+      },
+    },
+  }
+  scenario.pluginInstallError = null
+  tree = render(React.createElement(Component))
+  flushEffects()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  buttonNamed(tree, dictionaries.zh.modePlugin).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const installedToggle = () => findAll(tree, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-plugin-installed-toggle'))[0]
+  installedToggle().props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const installedCards = findAll(tree, (n) => n.type === 'li' && hasClass(n, 'dsh-skillpie-plugin-card'))
+  assert.equal(installedCards.length, 2, '已安装列表 = 站点已收录插件 + 仅本机安装插件')
+  const localCard = installedCards.find((card) => textOf(card).includes('本地插件'))
+  assert.ok(localCard, '站点目录里没有的本机插件以宿主元数据展示')
+  assert.ok(textOf(localCard).includes('本机安装'), '本机插件带「本机安装」标签')
+  assert.equal(findAll(localCard, (n) => n.type === 'img' && hasClass(n, 'dsh-skillpie-plugin-icon')).length, 1, '本机插件显示宿主 icon')
+  assert.ok(!textOf(localCard).includes('↓') && !textOf(localCard).includes('★'), '本机插件不显示站点下载/赞统计')
+  const localNameButton = findAll(localCard, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-card-name'))[0]
+  localNameButton.props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.ok(dialogs(tree).length === 1 && textOf(dialogs(tree)[0]).includes('本机元数据描述'), '本机插件详情展示宿主元数据')
+  assert.equal(callsOf('plugin-detail').filter((call) => call.id === 'local:local-only-plugin').length, 0, '本机插件不请求站点详情')
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstall).props.onClick()
+  tree = await frame(Component)
+  buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstallConfirm).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.deepEqual(callsOf('plugin-uninstall').at(-1), { action: 'plugin-uninstall', name: 'local-only-plugin', spec: 'local-only-plugin' }, '本机插件按包名卸载,不依赖站点 id')
+  assert.ok(!scenario.pluginInstalled.includes('local-only-plugin'), '卸载后本机插件从清单移除')
+  assert.equal(dialogs(tree).length, 0, '本机插件卸载成功后关闭详情')
+  scenario.pluginInstalled = []
+  scenario.pluginInstalledMeta = {}
+  unmount()
+}
+
+/* ── 插件更新入口 ─────────────────────────────────────────────────────── */
+{
+  scenario.installed = []
+  scenario.user = { id: 'u1', username: 'jensen', displayName: 'Jensen', skillPoints: 5000 }
+  scenario.pluginsNext = false
+  scenario.pluginInstalled = ['@deepseek-ai/dsh-remote']
+  scenario.pluginInstalledUpdatable = true
+  scenario.pluginInstalledVersion = '1.0.0'
+  scenario.pluginInstallError = null
+  scenario.pluginInstallApplication = 'applied'
+  tree = render(React.createElement(Component))
+  flushEffects()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  buttonNamed(tree, dictionaries.zh.modePlugin).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const card = findAll(tree, (n) => n.type === 'li' && hasClass(n, 'dsh-skillpie-plugin-card'))[0]
+  const updateButton = buttonNamed(card, dictionaries.zh.pluginUpdate)
+  assert.ok(updateButton, '已安装插件有新版本时卡片显示更新入口')
+  assert.equal(updateButton.props.disabled, false, '有更新时更新按钮可点击')
+  assert.equal(updateButton.props.title, '更新到 v1.6.0', '更新按钮提示目标版本')
+  const nameButton = findAll(card, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-card-name'))[0]
+  nameButton.props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const dialogUpdate = buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUpdate)
+  assert.ok(dialogUpdate, '详情弹窗也显示更新入口')
+  const updateBefore = callsOf('plugin-update').length
+  dialogUpdate.props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(callsOf('plugin-update').length, updateBefore + 1, '点更新调用宿主 plugin-update')
+  assert.equal(callsOf('plugin-update').at(-1).id, 'p1')
+  assert.equal(scenario.pluginInstalledVersion, '1.6.0', '更新后宿主版本变为站点最新版')
+  assert.ok(stripText(tree).includes('已更新「远程控制」'), '更新成功有提示')
+  assert.ok(!buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUpdate), '更新后详情弹窗不再显示更新入口,回到已安装状态')
+  assert.ok(buttonNamed(dialogs(tree)[0], dictionaries.zh.pluginUninstall), '更新后仍可卸载')
+  scenario.pluginInstalled = []
+  scenario.pluginInstalledUpdatable = false
+  scenario.pluginInstalledVersion = '1.0.0'
+  unmount()
+}
+
+/* ── 插件「我的发布」 ─────────────────────────────────────────────────── */
+{
+  scenario.user = { id: 'u1', username: 'jensen', displayName: 'Jensen', skillPoints: 5000 }
+  scenario.pluginsNext = false
+  scenario.pluginInstalled = []
+  scenario.pluginMinePlugins = [PLUGINS[1]]
+  tree = render(React.createElement(Component))
+  flushEffects()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  buttonNamed(tree, dictionaries.zh.modePlugin).props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  const mineToggle = () => findAll(tree, (n) => n.type === 'button' && hasClass(n, 'dsh-skillpie-plugin-mine-toggle'))[0]
+  const pluginCards = () => findAll(tree, (n) => n.type === 'li' && hasClass(n, 'dsh-skillpie-plugin-card'))
+  assert.ok(mineToggle(), '插件模式有我的发布入口')
+  assert.equal(mineToggle().props['aria-pressed'], 'false', '插件我的发布默认关着')
+  const mineCalls = callsOf('plugin-mine').length
+  const publicCalls = callsOf('plugins').length
+  mineToggle().props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(callsOf('plugin-mine').length, mineCalls + 1, '点我的发布拉取自己发布的插件')
+  assert.equal(mineToggle().props['aria-pressed'], 'true', '我的发布打开后 aria-pressed 为 true')
+  assert.equal(pluginCards().length, 1, '我的发布只显示自己发布的插件')
+  assert.ok(textOf(pluginCards()[0]).includes('插件市场'), '显示接口返回的插件')
+  mineToggle().props.onClick()
+  tree = await frame(Component)
+  tree = await frame(Component)
+  assert.equal(mineToggle().props['aria-pressed'], 'false', '再点一次关闭我的发布')
+  assert.ok(callsOf('plugins').length > publicCalls, '关闭后恢复公开插件列表')
+  assert.equal(pluginCards().length, 3, '公开列表重新显示全部插件')
+  scenario.pluginMinePlugins = []
+  scenario.pluginInstalled = []
+  unmount()
+}
 
 /* ── 斜杠菜单与快捷详情弹窗 ─────────────────────────────────────────── */
 {

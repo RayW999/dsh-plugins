@@ -26,6 +26,7 @@ window.__ModuleLoader__.load({
     const PANEL_ORDER = 21 // 侧栏 panellist 按 order 升序排(与 dsh-vibeboard 同档)
     const OVERLAY_SLOT = 'shell.overlay'
     const PAGE_SIZE = 24
+    const PLUGIN_PAGE_SIZE = 24
     /** 「最近收录」一页的张数(一屏三张 → 四屏)。 */
     const LATEST_PAGE = 9 // 「最近收录」固定 3 屏(每屏 3 张),不再滚动加载
     const LATEST_FETCH = LATEST_PAGE + 6 // 多取几张:剔掉已安装的之后还能铺满 3 屏
@@ -73,12 +74,87 @@ window.__ModuleLoader__.load({
       pageSubtitle: '探索技能 · 轻松集成 · 一键发布 · 创作变现',
       searchPlaceholder: '搜索技能',
       searchLabel: '搜索技能',
+      modeSkill: '技能',
+      modePlugin: '插件',
+      modeSwitchLabel: '内容类型',
+      searchPlaceholderPlugin: '搜索插件',
+      searchLabelPlugin: '搜索插件',
+      pluginCount: '已加载 {n} 个插件',
+      pluginEmptyTitle: '没有匹配的插件',
+      pluginEmptyHint: '换个关键词或分类试试',
+      pluginEmptyAll: '目录里还没有配置插件',
+      pluginPackage: '包名',
+      pluginLocal: '本机安装',
+      pluginInstalledCount: '已安装 {n} 个插件',
+      pluginOpenHomepage: '打开插件主页',
+      pluginScreenshots: '截图',
+      pluginNoReadme: '暂无详细说明',
+      pluginLoadFailed: '插件详情加载失败',
+      pluginPublish: '发布插件',
+      pluginInstallDone: '已安装「{title}」',
+      pluginInstallRestart: '「{title}」已安装，重启宿主后生效',
+      pluginInstallFailed: '插件安装失败:{error}',
+      pluginInstallUnavailable: '当前环境不支持插件管理',
+      pluginUpdate: '更新',
+      pluginUpdating: '更新中…',
+      pluginUpdateTo: '更新到 v{version}',
+      pluginUpdateDone: '已更新「{title}」',
+      pluginUpdateRestart: '「{title}」已更新，重启宿主后生效',
+      pluginUpdateFailed: '插件更新失败:{error}',
+      pluginUninstall: '卸载',
+      pluginUninstallConfirm: '确认卸载',
+      pluginUninstallCancel: '取消',
+      pluginUninstalling: '卸载中…',
+      pluginUninstallDone: '已卸载「{title}」',
+      pluginUninstallRestart: '「{title}」已卸载，重启宿主后彻底移除',
+      pluginUninstallFailed: '插件卸载失败:{error}',
+      pluginPublishDialogTitle: '发布插件',
+      pluginPublishStepForm: '填写插件信息',
+      pluginPublishStepDone: '发布完成',
+      pluginPublishIntro: '只需填包名和标题，其余信息（版本 / 一句话亮点 / GitHub 地址 / 图标 / README / 下载量 / Star）会在提交后由服务端自动从 npm / GitHub 拉取，并每 5 分钟同步一次。',
+      pluginPublishAdvanced: '高级（可选，留空自动同步）',
+      pluginPublishName: '插件包名',
+      pluginPublishNameHint: 'npm 包名，不能带 @scope（例如 dsh-my-plugin）',
+      pluginPublishTitleLabel: '标题',
+      pluginPublishCategory: '分类',
+      pluginPublishUncategorized: '未分类',
+      pluginPublishDetail: '一句话亮点',
+      pluginPublishDetailPlaceholder: '一句话说明解决什么问题',
+      pluginPublishDescription: '详细描述',
+      pluginPublishVersion: '推荐版本',
+      pluginPublishVersionPlaceholder: '留空=最新版',
+      pluginPublishHomepage: 'GitHub 项目地址',
+      pluginPublishIcon: '图标 URL',
+      pluginPublishTags: '标签（逗号分隔，最多 8 个）',
+      pluginPublishScreenshots: '截图 URL（每行一个，最多 5 张）',
+      pluginPublishReadme: 'README（Markdown，详情弹窗展示）',
+      pluginPublishSubmit: '提交收录',
+      pluginPublishSubmitting: '提交中…',
+      pluginPublishDoneText: '插件「{name}」已提交收录。',
+      pluginPublishDoneHint: '服务端会自动从 npm / GitHub 同步图标、版本与 README，可稍后刷新列表查看。',
+      pluginPublishNameRequired: '请填写插件包名',
+      pluginPublishNameInvalid: '包名只能包含字母、数字、点、横线、下划线，且不能带 @scope',
+      pluginPublishTitleRequired: '请填写插件标题',
+      pluginPublishFailed: '插件发布失败',
+      pluginPublishNeedLogin: '登录状态已失效，请重新登录后再发布。',
+      pairWaitingForPluginPublish: '请先在浏览器里完成登录，登录后会自动打开发布窗口',
+      pluginMine: '我的发布',
+      pluginMineHint: '只看自己发布的插件',
+      pluginMineOnHint: '正在只看自己的插件发布,再点一次恢复全部',
+      pluginMineEmptyTitle: '还没有发布过插件',
+      pluginMineEmptyHint: '用「发布插件」提交插件包名,提交后会出现在这里',
+      pluginMineNeedLogin: '登录后可以查看自己的插件发布',
+      pairWaitingForPluginMine: '请先在浏览器里完成登录,登录后会自动打开插件「我的发布」',
+      pluginInstalledEmpty: '本机没有已安装的插件',
+      pluginInstalledEmptyHint: '取消「已安装」筛选，到插件目录里安装一个吧',
       categoryLabel: '分类',
       allCategories: '全部',
       categoryCount: '{name}({n})',
       latestTitle: '最近收录',
       featuredTitle: '精选技能',
       featuredRefresh: '刷新精选技能',
+      featuredPluginTitle: '精选插件',
+      featuredPluginRefresh: '刷新精选插件',
       railPrev: '向左翻',
       railNext: '向右翻',
       invokeHint: '在对话里输入 {cmd} 调用这个技能',
@@ -334,12 +410,87 @@ window.__ModuleLoader__.load({
       pageSubtitle: 'Explore · Integrate · Publish · Monetize',
       searchPlaceholder: 'Search skills',
       searchLabel: 'Search skills',
+      modeSkill: 'Skills',
+      modePlugin: 'Plugins',
+      modeSwitchLabel: 'Content type',
+      searchPlaceholderPlugin: 'Search plugins',
+      searchLabelPlugin: 'Search plugins',
+      pluginCount: '{n} plugins loaded',
+      pluginEmptyTitle: 'No matching plugins',
+      pluginEmptyHint: 'Try another keyword or category',
+      pluginEmptyAll: 'No plugins are configured in the directory yet',
+      pluginPackage: 'Package',
+      pluginLocal: 'Local',
+      pluginInstalledCount: '{n} installed plugins',
+      pluginOpenHomepage: 'Open plugin homepage',
+      pluginScreenshots: 'Screenshots',
+      pluginNoReadme: 'No details yet',
+      pluginLoadFailed: 'Failed to load plugin details',
+      pluginPublish: 'Publish plugin',
+      pluginInstallDone: 'Installed "{title}"',
+      pluginInstallRestart: '"{title}" installed; restart the host to activate it',
+      pluginInstallFailed: 'Plugin install failed: {error}',
+      pluginInstallUnavailable: 'Plugin management is unavailable in this environment',
+      pluginUpdate: 'Update',
+      pluginUpdating: 'Updating…',
+      pluginUpdateTo: 'Update to v{version}',
+      pluginUpdateDone: 'Updated "{title}"',
+      pluginUpdateRestart: '"{title}" updated; restart the host to activate it',
+      pluginUpdateFailed: 'Plugin update failed: {error}',
+      pluginUninstall: 'Remove',
+      pluginUninstallConfirm: 'Confirm remove',
+      pluginUninstallCancel: 'Cancel',
+      pluginUninstalling: 'Removing…',
+      pluginUninstallDone: 'Removed "{title}"',
+      pluginUninstallRestart: '"{title}" removed; restart the host to finish',
+      pluginUninstallFailed: 'Plugin removal failed: {error}',
+      pluginPublishDialogTitle: 'Publish plugin',
+      pluginPublishStepForm: 'Plugin details',
+      pluginPublishStepDone: 'Submitted',
+      pluginPublishIntro: 'Only the package name and title are required; the server pulls version, highlight, GitHub URL, icon, README, downloads and stars from npm / GitHub after submission, then syncs them every 5 minutes.',
+      pluginPublishAdvanced: 'Advanced (optional; leave blank to auto-sync)',
+      pluginPublishName: 'Package name',
+      pluginPublishNameHint: 'npm package name without @scope (e.g. dsh-my-plugin)',
+      pluginPublishTitleLabel: 'Title',
+      pluginPublishCategory: 'Category',
+      pluginPublishUncategorized: 'Uncategorized',
+      pluginPublishDetail: 'One-line highlight',
+      pluginPublishDetailPlaceholder: 'A sentence describing what it solves',
+      pluginPublishDescription: 'Description',
+      pluginPublishVersion: 'Pinned version',
+      pluginPublishVersionPlaceholder: 'Empty = latest',
+      pluginPublishHomepage: 'GitHub project URL',
+      pluginPublishIcon: 'Icon URL',
+      pluginPublishTags: 'Tags (comma separated, up to 8)',
+      pluginPublishScreenshots: 'Screenshot URLs (one per line, up to 5)',
+      pluginPublishReadme: 'README (Markdown, shown in details)',
+      pluginPublishSubmit: 'Submit',
+      pluginPublishSubmitting: 'Submitting…',
+      pluginPublishDoneText: 'Plugin "{name}" has been submitted.',
+      pluginPublishDoneHint: 'The server syncs icon, version and README from npm / GitHub; refresh the list shortly.',
+      pluginPublishNameRequired: 'Enter the plugin package name',
+      pluginPublishNameInvalid: 'Package names may only use letters, digits, dots, dashes and underscores, without @scope',
+      pluginPublishTitleRequired: 'Enter the plugin title',
+      pluginPublishFailed: 'Plugin publish failed',
+      pluginPublishNeedLogin: 'Your sign-in has expired. Sign in again before publishing.',
+      pairWaitingForPluginPublish: 'Sign in within the browser first; the plugin publish dialog opens afterwards',
+      pluginMine: 'My plugins',
+      pluginMineHint: 'Show only plugins you published',
+      pluginMineOnHint: 'Showing only your plugins; click again to show all',
+      pluginMineEmptyTitle: 'No published plugins yet',
+      pluginMineEmptyHint: 'Submit a package with "Publish plugin" and it shows up here',
+      pluginMineNeedLogin: 'Sign in to see your published plugins',
+      pairWaitingForPluginMine: 'Sign in within the browser first; your published plugins open afterwards',
+      pluginInstalledEmpty: 'No plugins installed locally',
+      pluginInstalledEmptyHint: 'Turn off "Installed" and browse the plugin directory to install one',
       categoryLabel: 'Category',
       allCategories: 'All',
       categoryCount: '{name}({n})',
       latestTitle: 'Recently added',
       featuredTitle: 'Featured',
       featuredRefresh: 'Refresh featured skills',
+      featuredPluginTitle: 'Featured plugins',
+      featuredPluginRefresh: 'Refresh featured plugins',
       railPrev: 'Scroll left',
       railNext: 'Scroll right',
       invokeHint: 'Type {cmd} in a conversation to use this skill',
@@ -1000,6 +1151,70 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
 .dsh-skillpie-card-name:focus-visible{outline:none}
 .dsh-skillpie-card-name:focus-visible::after{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}
 .dsh-skillpie-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:18px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}
+/* 技能 / 插件 Segmented:与搜索框同高,放在搜索组件左边 */
+.dsh-skillpie-source-switch{flex:none}
+.dsh-skillpie-source-switch .dsh-skillpie-segtab{flex:0 0 auto;height:28px;line-height:28px;padding:0 12px;font-size:13px}
+/* 插件卡:图标 + 标题,下一行包名;元信息与简介沿用技能卡样式 */
+.dsh-skillpie-plugin-card .dsh-skillpie-card-lead{gap:8px}
+.dsh-skillpie-plugin-icon{flex:none;width:22px;height:22px;border-radius:6px;object-fit:contain;background:var(--dsw-alias-bg-layer-2)}
+.dsh-skillpie-plugin-icon-fallback{display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}
+.dsh-skillpie-plugin-icon-fallback>svg{width:14px;height:14px}
+.dsh-skillpie-plugin-install{flex:none;height:24px;padding:0 9px;font-size:12px}
+.dsh-skillpie-plugin-name{font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 插件 / 技能详情弹窗:统一 720 宽并限制最大高度,README 与 SKILL.md 跟着弹窗整体滚动 */
+.dsh-skillpie-dialog.dsh-skillpie-plugin-dialog,.dsh-skillpie-dialog.dsh-skillpie-skill-dialog{--dsh-skillpie-detail-w:min(720px,calc(100vw - 48px));width:var(--dsh-skillpie-detail-w);max-height:min(calc(var(--dsh-skillpie-detail-w) * 4 / 3),calc(100vh - 48px))}
+.dsh-skillpie-plugin-detail-icon{flex:none;width:32px;height:32px;border-radius:8px;object-fit:contain;background:var(--dsw-alias-bg-layer-2)}
+.dsh-skillpie-plugin-detail-icon.dsh-skillpie-plugin-icon-fallback>svg{width:18px;height:18px}
+.dsh-skillpie-dialog-head>.dsh-skillpie-tag{flex:none}
+.dsh-skillpie-plugin-dialog .dsh-skillpie-dialog-body,.dsh-skillpie-skill-dialog .dsh-skillpie-dialog-body{gap:12px}
+.dsh-skillpie-plugin-dialog .dsh-skillpie-doc{max-height:none;overflow:visible}
+.dsh-skillpie-skill-dialog .dsh-skillpie-doc{max-height:none;overflow:visible}
+.dsh-skillpie-plugin-screenshots{display:flex;flex-direction:column;gap:8px}
+.dsh-skillpie-plugin-screenshots-title{margin:0;font-size:13px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-primary)}
+.dsh-skillpie-plugin-screenshot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.dsh-skillpie-plugin-screenshot{display:block;width:100%;height:160px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);cursor:pointer}
+.dsh-skillpie-markdown{font-size:13px;line-height:21px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
+.dsh-skillpie-markdown>:first-child{margin-top:0}
+.dsh-skillpie-markdown>:last-child{margin-bottom:0}
+.dsh-skillpie-markdown-h1,.dsh-skillpie-markdown-h2,.dsh-skillpie-markdown-h3,.dsh-skillpie-markdown-h4,.dsh-skillpie-markdown-h5,.dsh-skillpie-markdown-h6{margin:16px 0 8px;color:var(--dsw-alias-label-primary);font-weight:600;line-height:1.35}
+.dsh-skillpie-markdown-h1{font-size:20px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.dsh-skillpie-markdown-h2{font-size:17px}
+.dsh-skillpie-markdown-h3{font-size:15px}
+.dsh-skillpie-markdown-h4,.dsh-skillpie-markdown-h5,.dsh-skillpie-markdown-h6{font-size:14px}
+.dsh-skillpie-markdown-p{margin:8px 0;white-space:pre-wrap}
+.dsh-skillpie-markdown-list{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.dsh-skillpie-markdown-list li{padding-left:2px}
+.dsh-skillpie-markdown code{padding:1px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2);font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:12px;color:var(--dsw-alias-label-primary)}
+.dsh-skillpie-markdown-pre{margin:10px 0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-base);overflow-x:auto;white-space:pre}
+.dsh-skillpie-markdown-pre code{padding:0;background:none;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.dsh-skillpie-markdown a{color:var(--dsw-alias-state-business-primary);text-decoration:none}
+.dsh-skillpie-markdown a:hover{text-decoration:underline}
+.dsh-skillpie-markdown-image{display:block;max-width:100%;height:auto;margin:10px 0;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md)}
+.dsh-skillpie-markdown-image-inline{display:inline-block;max-width:100%;height:auto;margin:2px 4px 2px 0;border:0;border-radius:0;vertical-align:middle}
+.dsh-skillpie-markdown-image-alt{display:block;margin:8px 0;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.dsh-skillpie-markdown-image-alt-inline{display:inline;margin:0 4px 0 0}
+.dsh-skillpie-markdown-mermaid{margin:10px 0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-base);overflow-x:auto;text-align:center}
+.dsh-skillpie-markdown-mermaid svg{max-width:100%;height:auto}
+.dsh-skillpie-markdown-mermaid-img{margin:10px auto}
+.dsh-skillpie-markdown-note{margin:8px 0;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.dsh-skillpie-markdown details{margin:8px 0;padding:8px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dsh-skillpie-markdown summary{cursor:pointer;color:var(--dsw-alias-label-primary);font-weight:500}
+.dsh-skillpie-markdown figure{margin:10px 0}
+.dsh-skillpie-markdown figcaption{margin-top:4px;font-size:12px;color:var(--dsw-alias-label-tertiary);text-align:center}
+.dsh-skillpie-markdown kbd{padding:1px 5px;border:1px solid var(--dsw-alias-border-l2);border-radius:4px;background:var(--dsw-alias-bg-layer-2);font-family:var(--dsw-font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:11px}
+.dsh-skillpie-markdown mark{padding:0 2px;border-radius:2px;background:var(--dsw-alias-state-warn-tertiary);color:inherit}
+.dsh-skillpie-markdown center{display:block;text-align:center}
+.dsh-skillpie-markdown img{max-width:100%;height:auto}
+.dsh-skillpie-markdown-quote{margin:10px 0;padding:4px 12px;border-left:3px solid var(--dsw-alias-border-l2);border-radius:0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;background:var(--dsw-alias-bg-layer-1)}
+.dsh-skillpie-markdown-quote .dsh-skillpie-markdown-p{margin:4px 0}
+.dsh-skillpie-markdown-hr{margin:14px 0;border:0;border-top:1px solid var(--dsw-alias-border-l2)}
+.dsh-skillpie-markdown-table-wrap{margin:10px 0;overflow-x:auto}
+.dsh-skillpie-markdown-table{width:100%;border-collapse:collapse;font-size:12px;line-height:18px}
+.dsh-skillpie-markdown-table th,.dsh-skillpie-markdown-table td{padding:6px 8px;border:1px solid var(--dsw-alias-border-l2);text-align:left;vertical-align:top}
+.dsh-skillpie-markdown-table th{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:500}
+.dsh-skillpie-plugin-package{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.dsh-skillpie-plugin-package-label{flex:none;color:var(--dsw-alias-label-tertiary)}
+.dsh-skillpie-plugin-package .dsh-skillpie-invoke{height:22px;font-size:12px}
 .dsh-skillpie-meta{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .dsh-skillpie-card-end{position:relative;z-index:1;display:inline-flex;flex:none;align-items:center;gap:8px}
 .dsh-skillpie-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:11px;line-height:18px;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);white-space:nowrap}
@@ -1049,6 +1264,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
 .dsh-skillpie-featured-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
 .dsh-skillpie-section{display:flex;flex-direction:column;gap:8px}
 .dsh-skillpie-sentinel{height:1px}
+.dsh-skillpie-list-head{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
 .dsh-skillpie-list-foot{display:flex;justify-content:center;align-items:center;gap:8px;padding:16px 0 8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
 .dsh-skillpie-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .dsh-skillpie-facts dt{color:var(--dsw-alias-label-tertiary)}
@@ -1179,13 +1395,508 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         hint ? h('p', { className: 'dsh-skillpie-muted' }, hint) : null)
     }
 
+    // ── Markdown 渲染:与「插件-发现页」相同的轻量解析(不引入第三方包) ──
+    // 支持围栏代码块 + mermaid 图、标题/引用/表格/列表/段落、徽章/块图片、
+    // 行内粗体/斜体/删除线/代码/链接/自动链接,以及白名单内嵌 HTML(DOMParser 安全重建节点)。
+
+    let mermaidMod = null
+    let mermaidLoading = null
+    function loadMermaid() {
+      if (mermaidMod) return Promise.resolve(mermaidMod)
+      if (!mermaidLoading) {
+        mermaidLoading = import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
+          .then((m) => {
+            const mm = m.default
+            mm.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' })
+            mermaidMod = mm
+            return mm
+          })
+          .catch((err) => { mermaidLoading = null; throw err })
+      }
+      return mermaidLoading
+    }
+
+    // unicode 安全的 base64url(mermaid.ink 图源参数)
+    function b64url(text) {
+      return btoa(unescape(encodeURIComponent(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    }
+
+    let mermaidSeq = 0
+    function MermaidBlock({ code }) {
+      const [state, setState] = useState({ mode: 'loading', html: '', imgUrl: '' })
+      const [imgFail, setImgFail] = useState(false)
+      useEffect(() => {
+        let alive = true
+        setState({ mode: 'loading', html: '', imgUrl: '' })
+        setImgFail(false)
+        const id = 'dsh-skillpie-mmd-' + (++mermaidSeq)
+        loadMermaid().then((mm) => mm.render(id, code)).then((res) => {
+          if (alive) setState({ mode: 'ok', html: res && res.svg ? res.svg : '', imgUrl: '' })
+        }).catch(() => {
+          if (!alive) return
+          setState({ mode: 'img', html: '', imgUrl: 'https://mermaid.ink/img/' + b64url(code) })
+        })
+        return () => { alive = false }
+      }, [code])
+      if (state.mode === 'ok' && state.html) {
+        return h('div', { className: 'dsh-skillpie-markdown-mermaid', dangerouslySetInnerHTML: { __html: state.html } })
+      }
+      if (state.mode === 'img' && state.imgUrl && !imgFail) {
+        return h('img', {
+          className: 'dsh-skillpie-markdown-image dsh-skillpie-markdown-mermaid-img',
+          src: state.imgUrl, alt: 'mermaid', loading: 'lazy', referrerPolicy: 'no-referrer',
+          onError: () => setImgFail(true),
+        })
+      }
+      if (state.mode === 'loading') return h('p', { className: 'dsh-skillpie-markdown-note' }, '⏳ mermaid…')
+      // 本地渲染失败且在线图不可用:退回源码块,信息不丢
+      return h('pre', { className: 'dsh-skillpie-markdown-pre' }, h('code', null, code))
+    }
+
+    // 无语言标注的围栏块首行像 mermaid 语法也按图渲染(容错常见 README 写法)
+    const MERMAID_SNIFF_RE = /^\s*(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|pie|mindmap|timeline|journey|gitGraph|requirementDiagram|C4Context)\b/
+
+    function resolveMarkdownAssetUrls(url, baseUrl) {
+      const raw = String(url || '').trim()
+      if (!raw) return []
+      if (/^(https?:\/\/|data:image\/)/i.test(raw)) return [raw]
+      if (raw.startsWith('//')) return [`https:${raw}`]
+      const bases = Array.isArray(baseUrl) ? baseUrl : [baseUrl]
+      const out = []
+      for (const base of bases) {
+        if (!/^https?:\/\//i.test(String(base || ''))) continue
+        const github = /^https:\/\/github\.com\/([^/]+)\/([^/?#]+)(?:[/?#]|$)/i.exec(String(base))
+        let resolved = ''
+        if (github) {
+          const cleaned = raw.replace(/^\.\//, '').replace(/^\/+/, '')
+          resolved = `https://raw.githubusercontent.com/${github[1]}/${github[2]}/HEAD/${cleaned}`
+        } else {
+          try {
+            resolved = new URL(raw, String(base).endsWith('/') ? String(base) : `${base}/`).toString()
+          } catch {
+            resolved = ''
+          }
+        }
+        if (resolved && /^(https?:\/\/|data:image\/)/i.test(resolved) && !out.includes(resolved)) out.push(resolved)
+      }
+      return out
+    }
+
+    function resolveMarkdownAssetUrl(url, baseUrl) {
+      return resolveMarkdownAssetUrls(url, baseUrl)[0] || ''
+    }
+
+    function resolveMarkdownLinkUrl(url, baseUrl) {
+      const raw = String(url || '').trim()
+      if (!raw) return ''
+      if (/^(https?:\/\/|mailto:|#)/i.test(raw)) return raw
+      if (raw.startsWith('//')) return `https:${raw}`
+      const bases = Array.isArray(baseUrl) ? baseUrl : [baseUrl]
+      const primary = bases.find((base) => /^https:\/\/github\.com\//i.test(String(base || ''))) || bases.find((base) => /^https?:\/\//i.test(String(base || ''))) || ''
+      if (!/^https?:\/\//i.test(String(primary || ''))) return ''
+      const github = /^https:\/\/github\.com\/([^/]+)\/([^/?#]+)(?:[/?#]|$)/i.exec(primary)
+      if (github) {
+        const cleaned = raw.replace(/^\.\//, '').replace(/^\/+/, '')
+        return `https://github.com/${github[1]}/${github[2]}/blob/HEAD/${cleaned}`
+      }
+      try {
+        return new URL(raw, primary.endsWith('/') ? primary : `${primary}/`).toString()
+      } catch {
+        return ''
+      }
+    }
+
+    /**
+     * README 来自 npm 包,其中的相对图片也跟着包一起发布:
+     * 优先走 npm CDN(jsDelivr / unpkg,国内可达),再退回 GitHub 仓库(含 monorepo 包目录猜测)。
+     */
+    function pluginReadmeBaseUrls(plugin) {
+      const urls = []
+      const pkg = String(plugin?.spec || plugin?.name || '').trim()
+      const version = String(plugin?.version || '').trim()
+      const validPkg = /^(?:@[A-Za-z0-9._-]+\/)?[A-Za-z0-9._-]+$/.test(pkg)
+      const validVersion = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/.test(version)
+      if (validPkg && validVersion) {
+        const tag = `${pkg}@${encodeURIComponent(version)}`
+        urls.push(`https://cdn.jsdelivr.net/npm/${tag}/`)
+        urls.push(`https://unpkg.com/${tag}/`)
+      }
+      const homepage = String(plugin?.homepage || '').trim()
+      const github = /^https:\/\/github\.com\/([^/]+)\/([^/?#]+)/i.exec(homepage)
+      if (github) {
+        const shortName = pkg.split('/').pop()
+        if (shortName) urls.push(`https://cdn.jsdelivr.net/gh/${github[1]}/${github[2]}@main/${encodeURIComponent(shortName)}/`)
+        urls.push(`https://cdn.jsdelivr.net/gh/${github[1]}/${github[2]}@main/`)
+        urls.push(`https://raw.githubusercontent.com/${github[1]}/${github[2]}/HEAD/`)
+      } else if (/^https?:\/\//i.test(homepage)) {
+        urls.push(homepage.endsWith('/') ? homepage : `${homepage}/`)
+      }
+      return urls
+    }
+
+    // 徽章类小图判定(shields.io / *.svg / CI 徽章等):按行内元素渲染,不独占一行。
+    const BADGE_URL_RE = /\.svg(?:[?#]|$)|shields\.io|badge|travis|circleci|codecov/i
+
+    // ── README 内嵌 HTML 支持 ──
+    // 用浏览器原生 DOMParser 解析(解析阶段不执行脚本、不加载资源),白名单标签/属性后
+    // 重建 React 节点:脚本类标签整体丢弃,未知标签剥壳只留文字;不透传 class/style,
+    // 杜绝样式冲突;javascript: 等危险协议的链接/图片直接丢弃。不用 dangerouslySetInnerHTML。
+    // 注:<source> 故意不在白名单——宿主 React 对它抛 #137(element type invalid),
+    // 剥壳后其 <img> 子节点照常渲染(深色模式图标退化为浅色图,信息不丢)。
+    const HTML_ALLOWED = {
+      a: ['href', 'title'], img: ['src', 'srcset', 'alt', 'title', 'width', 'height', 'align'],
+      picture: [],
+      p: ['align'], div: ['align'], span: [], center: [], font: ['color', 'size'],
+      strong: [], b: [], em: [], i: [], u: [], s: [], del: [], ins: [], mark: [], small: [], big: [],
+      sub: [], sup: [], abbr: ['title'], time: ['datetime'], kbd: [], code: [], br: [], hr: [],
+      h1: ['align'], h2: ['align'], h3: ['align'], h4: ['align'], h5: ['align'], h6: ['align'],
+      ul: [], ol: ['start', 'type'], li: [],
+      table: [], thead: [], tbody: [], tr: [], th: ['colspan', 'rowspan', 'align'], td: ['colspan', 'rowspan', 'align'],
+      blockquote: [], pre: [], figure: [], figcaption: [], details: ['open'], summary: [],
+    }
+    const HTML_DROP_RE = /^(script|style|iframe|object|embed|form|input|button|textarea|select|link|meta|base|template|svg|math|video|audio|canvas)$/i
+    // 段落文本出现白名单 HTML 标签 → 走 DOM 解析;<https://…> 自动链接因非标签名不会误判
+    const HTML_TAG_RE = /<(p|div|span|a|img|picture|source|br|hr|strong|b|em|i|u|s|del|ins|mark|small|big|sub|sup|abbr|time|kbd|code|ul|ol|li|table|thead|tbody|tr|th|td|h[1-6]|blockquote|pre|figure|figcaption|details|summary|center|font)(\s|\/?>)/i
+    // 行首块级 HTML 标签 → 整块收集后一次解析(避免 table/details 等内部含空行被段落切分截断)
+    const HTML_BLOCK_TAG_RE = /^(p|div|center|table|details|summary|ul|ol|blockquote|pre|figure|picture|h[1-6])$/
+    // README 常见写法:HTML 块(details/table)里夹着 Markdown 文本。纯文本节点仍原样输出,带 Markdown 语法的再解析。
+    const MARKDOWN_IN_HTML_RE = /!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(?:^|\n)\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|```)|\*\*[^*\n]+\*\*|~~[^~\n]+~~/
+    const INLINE_HTML_PARENTS = new Set(['summary', 'p', 'span', 'a', 'code', 'td', 'th', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'mark', 'small', 'big', 'sub', 'sup', 'abbr', 'time', 'kbd', 'font'])
+    const HTML_CLASS = {
+      p: 'dsh-skillpie-markdown-p',
+      ul: 'dsh-skillpie-markdown-list', ol: 'dsh-skillpie-markdown-list',
+      h1: 'dsh-skillpie-markdown-h1', h2: 'dsh-skillpie-markdown-h2', h3: 'dsh-skillpie-markdown-h3',
+      h4: 'dsh-skillpie-markdown-h4', h5: 'dsh-skillpie-markdown-h5', h6: 'dsh-skillpie-markdown-h6',
+      blockquote: 'dsh-skillpie-markdown-quote',
+      pre: 'dsh-skillpie-markdown-pre',
+      hr: 'dsh-skillpie-markdown-hr',
+      table: 'dsh-skillpie-markdown-table',
+    }
+
+    function makeMarkdownAnchor(href, kids, title, key) {
+      const attrs = { href, target: '_blank', rel: 'noopener noreferrer' }
+      if (title) attrs.title = title
+      if (typeof key === 'string') attrs.key = key
+      return h('a', attrs, kids)
+    }
+
+    // DOM 树 → React 节点(白名单递归);keyPrefix 保证跨段落 key 唯一
+    function htmlNodes(rootEl, baseUrl, keyPrefix) {
+      const seq = { n: 0 }
+      const walk = (parent, isRoot) => {
+        const out = []
+        for (const node of Array.from(parent.childNodes || [])) {
+          if (node.nodeType === 3) { // 文本节点
+            const txt = String(node.nodeValue || '')
+            if (txt && !(isRoot && !txt.trim())) {
+              if (MARKDOWN_IN_HTML_RE.test(txt)) {
+                const parentTag = String(parent.tagName || '').toLowerCase()
+                if (INLINE_HTML_PARENTS.has(parentTag)) {
+                  out.push(...renderInlineMarkdown(txt, { baseUrl }, `${keyPrefix}t${seq.n++}-`))
+                } else {
+                  out.push(...renderMarkdownBlocks(txt, { baseUrl }, `${keyPrefix}t${seq.n++}-`))
+                }
+              } else {
+                out.push(txt)
+              }
+            }
+            continue
+          }
+          if (node.nodeType !== 1) continue // 注释等跳过
+          const tag = String(node.tagName || '').toLowerCase()
+          if (HTML_DROP_RE.test(tag)) continue
+          const allowed = HTML_ALLOWED[tag]
+          if (!allowed) { out.push(...walk(node, false)); continue } // 未知标签:剥壳留文字
+          const attrs = {}
+          for (const name of allowed) {
+            const v = node.getAttribute(name)
+            if (v != null && v !== '') attrs[name] = v
+          }
+          const kids = walk(node, false)
+          if (tag === 'a') {
+            const href = attrs.href != null ? resolveMarkdownLinkUrl(attrs.href, baseUrl) : ''
+            if (href && /^(https?:\/\/|mailto:|#)/i.test(href)) {
+              out.push(makeMarkdownAnchor(href, kids, attrs.title, keyPrefix + (seq.n++)))
+            } else {
+              out.push(...kids) // 无 href 或危险协议:退化为纯内容
+            }
+            continue
+          }
+          if (tag === 'img') {
+            const src = attrs.src != null ? resolveMarkdownAssetUrl(attrs.src, baseUrl) : ''
+            if (!src || !/^(https?:\/\/|data:image\/)/i.test(src)) continue
+            const hNum = parseInt(attrs.height, 10)
+            out.push(h(MarkdownImage, {
+              key: keyPrefix + (seq.n++),
+              src,
+              alt: attrs.alt || '',
+              title: attrs.title,
+              width: attrs.width,
+              height: attrs.height,
+              baseUrl,
+              badge: BADGE_URL_RE.test(src) || (hNum > 0 && hNum <= 40),
+            }))
+            continue
+          }
+          const props = Object.assign({}, attrs, { key: keyPrefix + (seq.n++) })
+          if (HTML_CLASS[tag]) props.className = HTML_CLASS[tag]
+          out.push(h(tag, props, kids))
+        }
+        return out
+      }
+      return walk(rootEl, true)
+    }
+
+    // HTML 文本 → React 节点数组;DOMParser 不可用或解析为空时返回 null(调用方走 markdown 通道)
+    function renderHtmlBlock(text, baseUrl, keyPrefix) {
+      if (typeof DOMParser !== 'function') return null
+      try {
+        const doc = new DOMParser().parseFromString(String(text), 'text/html')
+        const nodes = htmlNodes(doc.body, baseUrl, keyPrefix)
+        return nodes.length ? nodes : null
+      } catch { return null }
+    }
+
+    // 占位符还原:把 s 里 \u0000<idx>\u0000 换回暂存的节点
+    function restoreInline(s, tokens) {
+      const parts = String(s).split(/\u0000(\d+)\u0000/g)
+      const out = []
+      for (let i = 0; i < parts.length; i++) {
+        if (i % 2 === 1) out.push(tokens[Number(parts[i])])
+        else if (parts[i]) out.push(parts[i])
+      }
+      return out
+    }
+
+    // 行内解析(占位符两段式):粗体/删除线 → 图片 → 链接 → 行内代码 → 斜体 → 自动链接。
+    // 图片先于链接,使 [![徽章](i)](l) 外链图可用;粗体内部递归解析,粗体套链接/链接套图片均正常。
+    function renderInlineMarkdown(text, options = {}, keyPrefix = '') {
+      const baseUrl = options.baseUrl || ''
+      const tokens = []
+      let seq = 0
+      const nextKey = (kind) => `${keyPrefix}${kind}${seq++}`
+      const stash = (node) => { tokens.push(node); return '\u0000' + (tokens.length - 1) + '\u0000' }
+      const stashText = (value) => { tokens.push(value); return '\u0000' + (tokens.length - 1) + '\u0000' }
+      const makeLink = (rawHref, kids, title) => {
+        const href = resolveMarkdownLinkUrl(rawHref, baseUrl)
+        if (!href || !/^(https?:\/\/|mailto:|#)/i.test(href)) {
+          return h('span', { key: nextKey('span') }, kids)
+        }
+        return makeMarkdownAnchor(href, kids, title, nextKey('a'))
+      }
+      let s = String(text ?? '')
+      s = s.replace(/\*\*([^*]+)\*\*/g, (m0, inner) => stash(h('strong', { key: nextKey('s') },
+        renderInlineMarkdown(inner, options, `${keyPrefix}s${seq}-`))))
+      s = s.replace(/~~([^~]+)~~/g, (m0, inner) => stash(h('del', { key: nextKey('d') }, restoreInline(inner, tokens))))
+      s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+["']([^"']*)["'])?\)/g, (m0, alt, url, title) => {
+        const resolved = resolveMarkdownAssetUrl(url, baseUrl)
+        return stash(h(MarkdownImage, {
+          key: nextKey('i'),
+          src: url,
+          alt: alt || '',
+          title,
+          baseUrl,
+          badge: BADGE_URL_RE.test(resolved),
+        }))
+      })
+      s = s.replace(/\[([^\]]*)\]\(([^)\s]+)(?:\s+["']([^"']*)["'])?\)/g, (m0, label, url, title) =>
+        stash(makeLink(url, restoreInline(label, tokens), title)))
+      s = s.replace(/`([^`]+)`/g, (m0, c) => stash(h('code', { key: nextKey('c') }, c)))
+      s = s.replace(/\*([^*\n]+)\*/g, (m0, inner) => stash(h('em', { key: nextKey('e') }, restoreInline(inner, tokens))))
+      s = s.replace(/<((?:https?:\/\/|mailto:)[^>\s]+)>/g, (m0, url) => stash(makeLink(url, [url])))
+      // 裸自动链接:<https://…> 与 http(s)://…(URL 中间允许点/斜杠,仅结尾剔除标点)
+      const TRAIL_PUNCT = /([.,;:!?"'）)\u3001\u3002\uff0c\uff1b\uff1a\uff01\uff1f\u201d\u2019]|[^\x20-\x7e])+$/
+      s = s.replace(/(^|[\s(])(https?:\/\/[^\s<>()\u0000]+)/g, (m0, pre, rawUrl) => {
+        const trailMatch = TRAIL_PUNCT.exec(rawUrl)
+        const trail = trailMatch ? trailMatch[0] : ''
+        const url = trail ? rawUrl.slice(0, -trail.length) : rawUrl
+        return stashText(pre) + (url ? stash(makeLink(url, [url])) : '') + (trail ? stashText(trail) : '')
+      })
+      return restoreInline(s, tokens)
+    }
+
+    function MarkdownImage({ src, alt, baseUrl, badge = false, title, width, height }) {
+      const [attempt, setAttempt] = useState(0)
+      const candidates = resolveMarkdownAssetUrls(src, baseUrl)
+      const resolved = candidates[attempt] || ''
+      const safe = /^(https?:\/\/|data:image\/)/i.test(resolved)
+      if (!safe) {
+        return alt
+          ? h('span', { className: badge ? 'dsh-skillpie-markdown-image-alt dsh-skillpie-markdown-image-alt-inline' : 'dsh-skillpie-markdown-image-alt' }, alt)
+          : null
+      }
+      const props = {
+        className: badge ? 'dsh-skillpie-markdown-image dsh-skillpie-markdown-image-inline' : 'dsh-skillpie-markdown-image',
+        src: resolved,
+        alt: alt || '',
+        loading: 'lazy',
+        referrerPolicy: 'no-referrer',
+        onError: () => setAttempt(attempt + 1),
+      }
+      if (title) props.title = title
+      if (width) props.width = width
+      if (height) props.height = height
+      return h('img', props)
+    }
+
+    function splitMarkdownTableRow(line) {
+      const trimmed = String(line || '').trim().replace(/^\|/, '').replace(/\|$/, '')
+      return trimmed.split('|').map((cell) => cell.trim())
+    }
+
+    function isMarkdownTableSeparator(line) {
+      return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(String(line || ''))
+    }
+
+    /** 块级 Markdown:围栏代码块 / mermaid / 标题 / 引用 / 表格 / 列表 / 段落 / 内嵌 HTML。 */
+    function renderMarkdownBlocks(markdown, options = {}, keyPrefix = '') {
+      const baseUrl = options.baseUrl || ''
+      const lines = String(markdown || '').replace(/\r\n?/g, '\n').split('\n')
+      const blocks = []
+      const para = []
+      let index = 0
+      let key = 0
+      const nextKey = (prefix) => `${keyPrefix}${prefix}${key++}`
+      const flushPara = () => {
+        if (!para.length) return
+        const text = para.join(' ')
+        para.length = 0
+        const htmlKids = HTML_TAG_RE.test(text) ? renderHtmlBlock(text, baseUrl, `${keyPrefix}h${key++}-`) : null
+        if (htmlKids) { blocks.push(...htmlKids); return }
+        blocks.push(h('p', { key: nextKey('p'), className: 'dsh-skillpie-markdown-p' },
+          renderInlineMarkdown(text, { baseUrl }, `${keyPrefix}p${key}-`)))
+      }
+      while (index < lines.length) {
+        const line = lines[index]
+        // 行首块级 HTML 标签(且处于段落边界):按同名标签配对整块收集,一次 DOM 解析。
+        // 空标签(img/br/hr 等自闭合)不在此列,交给段落通道;配不上闭合就收到 EOF。
+        if (!para.length && typeof DOMParser === 'function' && /^\s*</.test(line)) {
+          const bm = line.match(/^\s*<([a-zA-Z][a-zA-Z0-9]*)(?=[\s/>])/)
+          const btag = bm && bm[1].toLowerCase()
+          if (btag && HTML_BLOCK_TAG_RE.test(btag)) {
+            const buf = []
+            let depth = 0
+            while (index < lines.length) {
+              const l2 = lines[index]
+              const openM = l2.match(new RegExp('<' + btag + '(?=[\\s/>])', 'gi'))
+              const closeM = l2.match(new RegExp('</' + btag + '>', 'gi'))
+              depth += ((openM && openM.length) || 0) - ((closeM && closeM.length) || 0)
+              buf.push(l2)
+              index += 1
+              if (depth <= 0) break
+            }
+            flushPara()
+            const htmlKids = renderHtmlBlock(buf.join('\n'), baseUrl, `${keyPrefix}hb${key++}-`)
+            if (htmlKids) { blocks.push(...htmlKids); continue }
+            // DOM 解析失败:退回 markdown 通道逐行消化
+            for (const row of buf) para.push(row.trim())
+            continue
+          }
+        }
+        if (/^```/.test(line.trim())) {
+          flushPara()
+          const lang = line.trim().replace(/^`{3,}/, '').trim().toLowerCase()
+          const buf = []
+          index += 1
+          while (index < lines.length && !/^```/.test(lines[index].trim())) {
+            buf.push(lines[index])
+            index += 1
+          }
+          if (index < lines.length) index += 1
+          const codeText = buf.join('\n')
+          if (lang === 'mermaid' || (!lang && MERMAID_SNIFF_RE.test(codeText))) {
+            blocks.push(h(MermaidBlock, { code: codeText, key: nextKey('m') }))
+          } else {
+            blocks.push(h('pre', { key: nextKey('c'), className: 'dsh-skillpie-markdown-pre' }, h('code', null, codeText)))
+          }
+          continue
+        }
+        // 引用块(> 行,支持连续多行合并)
+        if (/^\s*>\s?/.test(line)) {
+          flushPara()
+          const buf = []
+          while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+            buf.push(lines[index].replace(/^\s*>\s?/, ''))
+            index += 1
+          }
+          blocks.push(h('blockquote', { key: nextKey('q'), className: 'dsh-skillpie-markdown-quote' },
+            renderMarkdownBlocks(buf.join('\n'), options, `${keyPrefix}q${key}-`)))
+          continue
+        }
+        // 表格(行内含 |,第二行是分隔行;兼容不带前导 | 的写法)
+        if (line.includes('|') && index + 1 < lines.length && isMarkdownTableSeparator(lines[index + 1])) {
+          flushPara()
+          const headerCells = splitMarkdownTableRow(line)
+          const rows = []
+          index += 2
+          while (index < lines.length && lines[index].includes('|') && lines[index].trim()) {
+            if (!isMarkdownTableSeparator(lines[index])) rows.push(splitMarkdownTableRow(lines[index]))
+            index += 1
+          }
+          blocks.push(h('div', { key: nextKey('t'), className: 'dsh-skillpie-markdown-table-wrap' },
+            h('table', { className: 'dsh-skillpie-markdown-table' },
+              h('thead', null, h('tr', null, headerCells.map((cell, cellIndex) =>
+                h('th', { key: cellIndex }, renderInlineMarkdown(cell, { baseUrl }, `${keyPrefix}th${cellIndex}-`))))),
+              rows.length
+                ? h('tbody', null, rows.map((row, rowIndex) =>
+                  h('tr', { key: rowIndex }, headerCells.map((_, cellIndex) =>
+                    h('td', { key: cellIndex }, renderInlineMarkdown(row[cellIndex] || '', { baseUrl }, `${keyPrefix}td${rowIndex}-${cellIndex}-`))))))
+                : null)))
+          continue
+        }
+        const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+        if (heading) {
+          flushPara()
+          const level = Math.min(6, heading[1].length)
+          blocks.push(h(`h${level}`, { key: nextKey('h'), className: `dsh-skillpie-markdown-h${level}` },
+            renderInlineMarkdown(heading[2].trim(), { baseUrl }, `${keyPrefix}h${level}-`)))
+          index += 1
+          continue
+        }
+        if (/^(\s*([-*_])\s*){3,}$/.test(line)) {
+          flushPara()
+          blocks.push(h('hr', { key: nextKey('hr'), className: 'dsh-skillpie-markdown-hr' }))
+          index += 1
+          continue
+        }
+        const listMatch = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(line)
+        if (listMatch) {
+          flushPara()
+          const ordered = Boolean(listMatch[2])
+          const matcher = ordered ? /^\s*\d+[.)]\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/
+          const items = []
+          while (index < lines.length) {
+            const m2 = matcher.exec(lines[index])
+            if (!m2) break
+            items.push(m2[1])
+            index += 1
+          }
+          blocks.push(h(ordered ? 'ol' : 'ul', { key: nextKey('l'), className: 'dsh-skillpie-markdown-list' },
+            items.map((item, itemIndex) =>
+              h('li', { key: itemIndex }, renderInlineMarkdown(item, { baseUrl }, `${keyPrefix}li${itemIndex}-`)))))
+          continue
+        }
+        if (!line.trim()) { flushPara(); index += 1; continue }
+        para.push(line.trim())
+        index += 1
+      }
+      flushPara()
+      return blocks
+    }
+
+    function Markdown({ source, baseUrl }) {
+      return h('div', { className: 'dsh-skillpie-markdown' }, renderMarkdownBlocks(source, { baseUrl }))
+    }
+
     /** 作者:头像 + 名字(站点没给头像时退回首字圆点)。 */
     function Author({ name, avatarUrl }) {
+      const [failed, setFailed] = useState(false)
       if (!name) return null
       const src = typeof avatarUrl === 'string' && /^https?:\/\//i.test(avatarUrl) ? avatarUrl : ''
       return h('span', { className: 'dsh-skillpie-author' },
-        src
-          ? h('img', { className: 'dsh-skillpie-avatar', src, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })
+        src && !failed
+          ? h('img', { className: 'dsh-skillpie-avatar', src, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: () => setFailed(true) })
           : h('span', { className: 'dsh-skillpie-avatar dsh-skillpie-avatar-fallback', 'aria-hidden': 'true' }, Array.from(name)[0] || '?'),
         h('span', { className: 'dsh-skillpie-author-name' }, name))
     }
@@ -1269,9 +1980,362 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         skill.description ? h('div', { className: 'dsh-skillpie-desc', title: skill.description }, skill.description) : null)
     }
 
+    /** 插件图标:站点头像/图标加载失败或未配置时退回通用插件图标(不显示空位)。 */
+    function PluginIcon({ plugin, className = 'dsh-skillpie-plugin-icon' }) {
+      const [failed, setFailed] = useState(false)
+      const icon = typeof plugin.icon === 'string' ? plugin.icon : ''
+      if (icon && !failed) {
+        return h('img', { className, src: icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: () => setFailed(true) })
+      }
+      return h('span', { className: `${className} dsh-skillpie-plugin-icon-fallback`, 'aria-hidden': 'true' },
+        h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
+          h('path', { d: 'M7.84457 5.06199C11.6605 4.93876 14.7962 6.14848 14.8484 7.76397C14.8875 8.97461 13.1838 10.0696 10.7215 10.5942' }),
+          h('path', { d: 'M5.12742 8.07731C5.00419 4.26138 6.21391 1.12568 7.8294 1.07351C9.04004 1.03441 10.135 2.73808 10.6596 5.20037' }),
+          h('path', { d: 'M8.02457 10.6802C4.20865 10.8034 1.07294 9.5937 1.02077 7.97821C0.981678 6.76758 2.68535 5.67262 5.14763 5.14798' }),
+          h('path', { d: 'M10.7476 7.89535C10.8708 11.7113 9.66109 14.847 8.0456 14.8991C6.83496 14.9382 5.74 13.2346 5.21536 10.7723' })))
+    }
+
+    /** GitHub raw 在国内常不可达:截图优先走 jsdelivr gh 镜像,再回退原始地址与 master 分支。 */
+    function pluginShotCandidates(url) {
+      const match = String(url).match(/^https?:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(HEAD|[0-9a-fA-F]{6,}|[^/]+)\/(.+)$/)
+      if (!match) return [url]
+      const [, owner, repo, ref, file] = match
+      const branch = ref === 'HEAD' ? 'main' : ref
+      return [
+        `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${file}`,
+        url,
+        `https://cdn.jsdelivr.net/gh/${owner}/${repo}@master/${file}`,
+      ]
+    }
+
+    function PluginScreenshot({ url }) {
+      const candidates = pluginShotCandidates(url)
+      const [failedIndex, setFailedIndex] = useState(0)
+      if (failedIndex >= candidates.length) return null
+      const src = candidates[failedIndex]
+      return h('img', {
+        className: 'dsh-skillpie-plugin-screenshot',
+        src,
+        alt: '',
+        loading: 'lazy',
+        referrerPolicy: 'no-referrer',
+        onError: () => setFailedIndex(failedIndex + 1),
+        onClick: () => {
+          if (typeof window !== 'undefined' && typeof window.open === 'function') window.open(src, '_blank', 'noopener,noreferrer')
+        },
+      })
+    }
+
+    /** 插件元信息:分类 / 作者 / 版本 · 下载 · 赞(有哪项显示哪项)。 */
+    function PluginMetaRow({ plugin }) {
+      const stats = [
+        plugin.version ? h('span', { key: 'v' }, `v${plugin.version}`) : null,
+        plugin.local ? null : h('span', { key: 'd', title: T('downloads', { n: count(plugin.downloads) }) }, `↓ ${compactStat(plugin.downloads)}`),
+        plugin.local ? null : h('span', { key: 's', title: T('likes', { n: count(plugin.stars) }) }, `★ ${compactStat(plugin.stars)}`),
+      ].filter(Boolean)
+      return h('div', { className: 'dsh-skillpie-meta-row' },
+        plugin.categoryName ? h(Tag, null, plugin.categoryName) : null,
+        h(Author, { name: plugin.author, avatarUrl: plugin.ownerAvatarUrl }),
+        h('span', { className: 'dsh-skillpie-stats' },
+          stats.map((item, index) => [index > 0 ? h('span', { key: `sep${index}`, className: 'dsh-skillpie-meta-sep' }, '·') : null, item])))
+    }
+
+    function parsePluginVersion(value) {
+      const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(String(value || '').trim())
+      if (!match) return null
+      return {
+        parts: [Number(match[1]), Number(match[2]), Number(match[3])],
+        pre: match[4] ? match[4].split('.') : [],
+      }
+    }
+    function comparePrerelease(a, b) {
+      if (!a.length && !b.length) return 0
+      if (!a.length) return 1
+      if (!b.length) return -1
+      const length = Math.max(a.length, b.length)
+      for (let index = 0; index < length; index += 1) {
+        const left = a[index]
+        const right = b[index]
+        if (left === undefined) return -1
+        if (right === undefined) return 1
+        if (left === right) continue
+        const leftNumber = /^\d+$/.test(left)
+        const rightNumber = /^\d+$/.test(right)
+        if (leftNumber && rightNumber) return Number(left) - Number(right)
+        if (leftNumber) return -1
+        if (rightNumber) return 1
+        return left < right ? -1 : 1
+      }
+      return 0
+    }
+    function comparePluginVersions(left, right) {
+      const a = parsePluginVersion(left)
+      const b = parsePluginVersion(right)
+      if (!a || !b) return 0
+      for (let index = 0; index < 3; index += 1) {
+        if (a.parts[index] !== b.parts[index]) return a.parts[index] - b.parts[index]
+      }
+      return comparePrerelease(a.pre, b.pre)
+    }
+
+    /** 选取插件本地化文本:当前界面是英文时优先 en,否则优先 zh,最后回落到任意非空语言。 */
+    function pickPluginLocalized(value) {
+      if (typeof value === 'string') return value
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+      const english = T('modePlugin') === 'Plugins'
+      const keys = english ? ['en', 'zh', 'zh-CN', 'zh-Hans'] : ['zh', 'zh-CN', 'zh-Hans', 'en']
+      for (const key of keys) {
+        if (typeof value[key] === 'string' && value[key].trim()) return value[key]
+      }
+      for (const text of Object.values(value)) {
+        if (typeof text === 'string' && text.trim()) return text
+      }
+      return ''
+    }
+
+    /** 把宿主 pluginManager 的本机已安装记录转成站点插件形状(站点目录里没有这个插件时使用)。 */
+    function localPluginFromInstalled(installed) {
+      const meta = installed?.meta && typeof installed.meta === 'object' ? installed.meta : {}
+      const description = pickPluginLocalized(meta.description) || (typeof installed?.description === 'string' ? installed.description : '')
+      return {
+        id: `local:${installed.name}`,
+        local: true,
+        name: installed.name,
+        title: pickPluginLocalized(meta.title) || installed.name,
+        detail: description,
+        description,
+        version: typeof installed.version === 'string' ? installed.version : '',
+        spec: typeof installed.spec === 'string' && installed.spec ? installed.spec : installed.name,
+        icon: typeof meta.icon === 'string' ? meta.icon : '',
+        isFeatured: false,
+        categoryId: null,
+        categoryName: '',
+        author: '',
+        ownerAvatarUrl: '',
+        tags: [],
+        stars: undefined,
+        downloads: undefined,
+        homepage: '',
+        screenshots: [],
+        readme: '',
+      }
+    }
+
+    /** 插件列表卡:图标 + 标题 + 包名 + 元信息 + 两行简介;整卡可点开详情,右侧直接安装/更新。 */
+    function PluginCard({ plugin, installed, updateVersion, installing, updating, onOpen, onInstall, onUpdate }) {
+      const title = plugin.title || plugin.name
+      const desc = plugin.detail || plugin.description || ''
+      const hasUpdate = typeof updateVersion === 'string' && updateVersion !== ''
+      const busy = hasUpdate ? updating : installing
+      const installButton = h('button', {
+        type: 'button',
+        className: `dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-plugin-install${installed && !hasUpdate ? '' : ' dsh-skillpie-button-primary'}`,
+        disabled: (installed && !hasUpdate) || busy,
+        'aria-busy': busy ? 'true' : 'false',
+        title: hasUpdate ? T('pluginUpdateTo', { version: updateVersion }) : installed ? T('installed') : T('install'),
+        onClick: (event) => {
+          event?.stopPropagation?.()
+          if (hasUpdate) onUpdate(plugin)
+          else if (!installed) onInstall(plugin)
+        },
+      }, busy ? SPINNER : null,
+      hasUpdate ? (updating ? T('pluginUpdating') : T('pluginUpdate')) : installed ? T('installed') : installing ? T('installing') : T('install'))
+      return h('li', { className: 'dsh-skillpie-card dsh-skillpie-plugin-card', 'data-plugin-id': plugin.id },
+        h('div', { className: 'dsh-skillpie-card-main' },
+          h('div', { className: 'dsh-skillpie-card-title' },
+            h('div', { className: 'dsh-skillpie-card-lead' },
+              h(PluginIcon, { plugin }),
+              h('button', { type: 'button', className: 'dsh-skillpie-card-name', onClick: () => onOpen(plugin), title: desc }, title)),
+            h('div', { className: 'dsh-skillpie-card-end' },
+              plugin.local ? h(Tag, null, T('pluginLocal')) : plugin.isFeatured ? h(Tag, { tone: 'feature' }, T('featured')) : null,
+              installButton)),
+          plugin.name ? h('div', { className: 'dsh-skillpie-plugin-name', title: plugin.spec || plugin.name }, plugin.name) : null,
+          h(PluginMetaRow, { plugin }),
+          desc ? h('div', { className: 'dsh-skillpie-desc', title: desc }, desc) : null))
+    }
+
+    /** 「最近收录」里的插件小卡(与技能 RailCard 同结构):图标 + 标题 + 安装/更新,元信息一行,简介两行。 */
+    function PluginRailCard({ plugin, installed, updateVersion, installing, updating, onOpen, onInstall, onUpdate }) {
+      const title = plugin.title || plugin.name
+      const desc = plugin.detail || plugin.description || ''
+      const hasUpdate = typeof updateVersion === 'string' && updateVersion !== ''
+      const busy = hasUpdate ? updating : installing
+      const installButton = h('button', {
+        type: 'button',
+        className: `dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-plugin-install${installed && !hasUpdate ? '' : ' dsh-skillpie-button-primary'}`,
+        disabled: (installed && !hasUpdate) || busy,
+        'aria-busy': busy ? 'true' : 'false',
+        title: hasUpdate ? T('pluginUpdateTo', { version: updateVersion }) : installed ? T('installed') : T('install'),
+        onClick: (event) => {
+          event?.stopPropagation?.()
+          if (hasUpdate) onUpdate(plugin)
+          else if (!installed) onInstall(plugin)
+        },
+      }, busy ? SPINNER : null,
+      hasUpdate ? (updating ? T('pluginUpdating') : T('pluginUpdate')) : installed ? T('installed') : installing ? T('installing') : T('install'))
+      return h('li', { className: 'dsh-skillpie-rail-card dsh-skillpie-plugin-rail-card', 'data-plugin-id': plugin.id },
+        h('div', { className: 'dsh-skillpie-card-title' },
+          h('div', { className: 'dsh-skillpie-card-lead' },
+            h(PluginIcon, { plugin }),
+            h('button', { type: 'button', className: 'dsh-skillpie-card-name', onClick: () => onOpen(plugin), title: desc }, title)),
+          h('div', { className: 'dsh-skillpie-card-end' }, installButton)),
+        h(PluginMetaRow, { plugin }),
+        desc ? h('div', { className: 'dsh-skillpie-desc', title: desc }, desc) : null)
+    }
+
+    /** 插件详情弹窗:元信息 + 简介 + README + 安装/更新/卸载/打开插件主页。 */
+    function PluginDetailDialog({ plugin, installed, updateVersion, installing, updating, uninstalling, onInstall, onUpdate, onUninstall, onClose }) {
+      const dialogRef = useRef(null)
+      const [detail, setDetail] = useState({ status: 'loading', data: null, error: '' })
+      const [opening, setOpening] = useState(false)
+      const [openError, setOpenError] = useState('')
+      const [confirmUninstall, setConfirmUninstall] = useState(false)
+      const [uninstallError, setUninstallError] = useState('')
+      useEffect(() => {
+        dialogRef.current?.focus()
+        const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+      }, [onClose])
+      useEffect(() => {
+        if (plugin.local) {
+          setDetail({ status: 'ready', data: plugin, error: '' })
+          setConfirmUninstall(false)
+          setUninstallError('')
+          return undefined
+        }
+        let cancelled = false
+        setDetail({ status: 'loading', data: null, error: '' })
+        setConfirmUninstall(false)
+        setUninstallError('')
+        api('plugin-detail', { id: plugin.id })
+          .then((data) => { if (!cancelled) setDetail({ status: 'ready', data: data.detail ?? null, error: '' }) })
+          .catch((error) => {
+            if (!cancelled) setDetail({ status: 'error', data: null, error: error.code === 'NETWORK' ? T('errorNetwork') : (error.message || T('pluginLoadFailed')) })
+          })
+        return () => { cancelled = true }
+      }, [plugin.id, plugin.local])
+      useEffect(() => {
+        if (!installed) setConfirmUninstall(false)
+      }, [installed])
+      const data = detail.data || plugin
+      const title = data.title || data.name
+      const readme = (data.readme || '').replace(/\r\n?/g, '\n')
+      const desc = data.description || data.detail || ''
+      const readmeBaseUrls = pluginReadmeBaseUrls(data)
+      const screenshots = Array.isArray(data.screenshots) ? data.screenshots.filter((url) => typeof url === 'string' && url) : []
+      const openHomepage = () => {
+        if (opening) return
+        setOpening(true)
+        setOpenError('')
+        api('plugin-open', { id: plugin.id })
+          .catch((error) => setOpenError(error.code === 'NETWORK' ? T('errorNetwork') : (error.message || T('pluginLoadFailed'))))
+          .finally(() => setOpening(false))
+      }
+      const removePlugin = () => {
+        if (uninstalling) return
+        setUninstallError('')
+        Promise.resolve(onUninstall(plugin))
+          .then((result) => {
+            if (result && result.ok === false) setUninstallError(result.message || T('pluginLoadFailed'))
+            else onClose()
+          })
+          .catch((error) => setUninstallError(error?.message || T('pluginLoadFailed')))
+      }
+      const updateButton = installed && typeof updateVersion === 'string' && updateVersion !== '' && !confirmUninstall
+        ? h('button', {
+          type: 'button',
+          className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary',
+          disabled: updating || uninstalling,
+          'aria-busy': updating ? 'true' : 'false',
+          title: T('pluginUpdateTo', { version: updateVersion }),
+          onClick: () => onUpdate(plugin),
+        }, updating ? SPINNER : null, updating ? T('pluginUpdating') : T('pluginUpdate'))
+        : null
+      return h('div', { className: 'dsh-skillpie-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+        h('div', {
+          className: 'dsh-skillpie-dialog dsh-skillpie-plugin-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'dsh-skillpie-plugin-title',
+          tabIndex: -1,
+          ref: dialogRef,
+          onClick: (event) => event.stopPropagation(),
+        },
+          h('div', { className: 'dsh-skillpie-dialog-head' },
+            h(PluginIcon, { plugin: data, className: 'dsh-skillpie-plugin-detail-icon' }),
+            h('h2', { id: 'dsh-skillpie-plugin-title', className: 'dsh-skillpie-dialog-title' }, title),
+            data.local ? h(Tag, null, T('pluginLocal')) : data.isFeatured ? h(Tag, { tone: 'feature' }, T('featured')) : null,
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('dismiss'), title: T('dismiss'), onClick: onClose }, '×')),
+          h('div', { className: 'dsh-skillpie-dialog-body' },
+            h(PluginMetaRow, { plugin: data }),
+            (data.spec || data.name) ? h('div', { className: 'dsh-skillpie-plugin-package' },
+              h('span', { className: 'dsh-skillpie-plugin-package-label' }, T('pluginPackage')),
+              h('code', { className: 'dsh-skillpie-invoke' }, data.spec || data.name)) : null,
+            desc ? h('p', { className: 'dsh-skillpie-paragraph' }, desc) : null,
+            screenshots.length ? h('section', { className: 'dsh-skillpie-plugin-screenshots' },
+              h('h3', { className: 'dsh-skillpie-plugin-screenshots-title' }, T('pluginScreenshots')),
+              h('div', { className: 'dsh-skillpie-plugin-screenshot-grid' },
+                screenshots.map((url, index) => h(PluginScreenshot, { key: `${url}#${index}`, url })))) : null,
+            detail.status === 'loading'
+              ? h(State, { title: T('loading') }, SPINNER)
+              : detail.status === 'error'
+                ? h('div', { className: 'dsh-skillpie-error', role: 'alert' }, detail.error || T('pluginLoadFailed'))
+                : readme
+                  ? h(Markdown, { source: readme, baseUrl: readmeBaseUrls })
+                  : h('p', { className: 'dsh-skillpie-muted' }, T('pluginNoReadme')),
+            (uninstallError || openError)
+              ? h('div', { className: 'dsh-skillpie-error', role: 'alert' }, uninstallError || openError)
+              : null),
+          h('div', { className: 'dsh-skillpie-dialog-foot' },
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: onClose }, T('dismiss')),
+            h('div', { className: 'dsh-skillpie-spacer' }),
+            data.homepage
+              ? h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: opening, 'aria-busy': opening ? 'true' : 'false', onClick: openHomepage },
+                opening ? SPINNER : null, T('pluginOpenHomepage'))
+              : null,
+            updateButton,
+            installed
+              ? (uninstalling
+                ? h('button', {
+                  type: 'button',
+                  className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-danger',
+                  disabled: true,
+                  'aria-busy': 'true',
+                }, SPINNER, T('pluginUninstalling'))
+                : confirmUninstall
+                  ? [
+                    h('button', {
+                      key: 'cancel-uninstall',
+                      type: 'button',
+                      className: 'dsh-skillpie-button dsh-skillpie-button-sm',
+                      onClick: () => setConfirmUninstall(false),
+                    }, T('pluginUninstallCancel')),
+                    h('button', {
+                      key: 'confirm-uninstall',
+                      type: 'button',
+                      className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-danger',
+                      onClick: removePlugin,
+                    }, T('pluginUninstallConfirm')),
+                  ]
+                  : h('button', {
+                    type: 'button',
+                    className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-danger',
+                    disabled: installing,
+                    onClick: () => setConfirmUninstall(true),
+                  }, T('pluginUninstall')))
+              : h('button', {
+                type: 'button',
+                className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary',
+                disabled: installing,
+                'aria-busy': installing ? 'true' : 'false',
+                onClick: () => onInstall(plugin),
+              }, installing ? SPINNER : null, installing ? T('installing') : T('install')))))
+    }
+
     /** 「最近收录」的翻页几何:量出当前屏、总屏数(按卡片宽+间距对齐),算出目标屏的 scrollLeft;末屏不满时贴到末尾。direction 为 null 是自动翻页(末屏绕回第一屏),±1 是手动(到头就停)。 */
     function railMetrics(el) {
-      const items = el.querySelectorAll ? el.querySelectorAll('[data-skill-name]') : []
+      const items = el.querySelectorAll ? el.querySelectorAll('[data-skill-name],[data-plugin-id]') : []
       const first = items[0]
       if (!first) return null
       let gap = 0
@@ -1331,42 +2395,143 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         body)
     }
 
-    /** 技能详情:介绍 / 使用说明 / SKILL.md(付费未解锁不给全文)+ 右上角安装。 */
-    function SkillDetail({ detail, view, onBack, onInstall, onOpenSite }) {
-      const skill = detail.data
-      const head = h('div', { className: 'dsh-skillpie-toolbar' },
-        h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('back'), title: T('back'), onClick: onBack }, ICON_BACK),
-        h('div', { className: 'dsh-skillpie-spacer' }),
-        h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => onOpenSite('skill', detail.name) }, T('openSite')))
-      if (detail.status === 'loading') return h('div', { className: 'dsh-skillpie-section' }, head, h(State, { title: T('loading') }, SPINNER))
-      if (detail.status === 'error' || !skill) {
-        return h('div', { className: 'dsh-skillpie-section' }, head,
-          h(State, { title: detail.error || T('errorGeneric', { error: '' }), hint: T('emptyHint') },
-            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: onBack }, T('back'))))
+    /** 插件「最近收录」横向栏:结构与技能 LatestRail 一致,卡片用 PluginRailCard(带安装/更新操作)。 */
+    function PluginLatestRail({ latest, onOpen, onInstall, onUpdate, isInstalled, updateVersionFor, busy, onRetry }) {
+      const railRef = useRef(null)
+      const pausedRef = useRef(false)
+      const scrollToPage = (direction) => {
+        const el = railRef.current
+        if (!el || typeof el.scrollTo !== 'function') return
+        const left = railPageOffset(railMetrics(el), direction)
+        if (left !== null) el.scrollTo({ left, behavior: 'smooth' })
       }
-      const action = h(SkillAction, { skill, view, onInstall, small: false })
-      // 站点与本地 SKILL.md 多为 CRLF,<pre> 会把 \r 也当成换行而出现双倍空行
-      const document = (skill.skillMd || '').replace(/\r\n?/g, '\n')
-      return h('div', { className: 'dsh-skillpie' },
-        head,
-        h('div', { className: 'dsh-skillpie-head' },
-          h('h2', { className: 'dsh-skillpie-title' }, skill.name),
-          h(InvokeLabel, { skill }),
-          view?.purchased ? h(Tag, null, T('purchased')) : null, // 精选标签不再展示(卡片、详情页都去掉了)
+      useEffect(() => {
+        const timer = setInterval(() => {
+          if (pausedRef.current || document.hidden) return
+          scrollToPage(null)
+        }, RAIL_TICK_MS)
+        return () => clearInterval(timer)
+      }, [])
+      let body = null
+      if (latest.status === 'loading' || latest.status === 'idle') body = h(State, { title: T('loading') }, SPINNER)
+      else if (latest.status === 'error') {
+        body = h(State, { title: latest.error }, h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: onRetry }, T('retry')))
+      } else if (latest.items.length > 0) {
+        body = h('ul', { className: 'dsh-skillpie-rail', ref: railRef, tabIndex: 0, 'aria-label': T('latestTitle'),
+          onMouseEnter: () => { pausedRef.current = true }, onMouseLeave: () => { pausedRef.current = false },
+          onFocus: () => { pausedRef.current = true }, onBlur: () => { pausedRef.current = false } },
+          latest.items.map((plugin) => h(PluginRailCard, {
+            key: plugin.id,
+            plugin,
+            installed: isInstalled(plugin),
+            updateVersion: updateVersionFor(plugin),
+            installing: busy.includes(plugin.id),
+            updating: busy.includes(plugin.id),
+            onOpen,
+            onInstall,
+            onUpdate,
+          })))
+      }
+      if (!body) return null
+      const nav = 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon'
+      return h('section', { className: 'dsh-skillpie-latest', 'aria-label': T('latestTitle') },
+        h('div', { className: 'dsh-skillpie-rail-head' },
+          h('h3', { className: 'dsh-skillpie-section-title' }, T('latestTitle')),
           h('div', { className: 'dsh-skillpie-spacer' }),
-          action),
-        h(MetaRow, { skill, date: false, version: false }),
-        skill.description ? h('div', { className: 'dsh-skillpie-section' }, h('h3', { className: 'dsh-skillpie-section-title' }, T('descriptionTitle')), h('p', { className: 'dsh-skillpie-paragraph' }, skill.description)) : null,
-        skill.usageInstructions ? h('div', { className: 'dsh-skillpie-section' }, h('h3', { className: 'dsh-skillpie-section-title' }, T('usageTitle')), h('p', { className: 'dsh-skillpie-paragraph' }, skill.usageInstructions)) : null,
-        h('div', { className: 'dsh-skillpie-section' },
-          h('h3', { className: 'dsh-skillpie-section-title' }, T('documentTitle')),
-          document ? h('pre', { className: 'dsh-skillpie-doc' }, document) : h('p', { className: 'dsh-skillpie-muted' }, T('paidHint'))),
-        h('dl', { className: 'dsh-skillpie-facts' },
-          h('dt', null, T('authorLabel')), h('dd', null, authorOf(skill) || T('unknownAuthor')),
-          h('dt', null, T('categoryField')), h('dd', null, skill.category || '—'),
-          skill.version?.versionNo ? [h('dt', { key: 'v' }, T('version', { version: '' }).trim()), h('dd', { key: 'vd' }, String(skill.version.versionNo))] : null,
-          SIZE(skill.version?.packageSize) ? [h('dt', { key: 's' }, T('size', { size: '' }).trim()), h('dd', { key: 'sd' }, SIZE(skill.version.packageSize))] : null,
-          DATE(skill.updatedAt) ? [h('dt', { key: 'u' }, T('updatedAt', { date: '' }).trim()), h('dd', { key: 'ud' }, DATE(skill.updatedAt))] : null))
+          latest.items.length > 0 ? h('button', { type: 'button', className: nav, 'aria-label': T('railPrev'), title: T('railPrev'), onClick: () => scrollToPage(-1) }, ICON_BACK) : null,
+          latest.items.length > 0 ? h('button', { type: 'button', className: nav, 'aria-label': T('railNext'), title: T('railNext'), onClick: () => scrollToPage(1) }, h('span', { className: 'dsh-skillpie-flip', 'aria-hidden': 'true' }, ICON_BACK)) : null),
+        body)
+    }
+
+    /** 技能详情弹窗:标题栏 / 滚动体 / 底部操作,与插件详情弹窗保持同一套样式。 */
+    function SkillDetailDialog({ detail, view, onInstall, onOpenSite, onClose }) {
+      const dialogRef = useRef(null)
+      useEffect(() => {
+        dialogRef.current?.focus()
+        const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+      }, [onClose])
+      const skill = detail?.data
+      const ready = detail?.status === 'ready' && Boolean(skill)
+      // 站点与本地 SKILL.md 多为 CRLF,<pre> 会把 \r 也当成换行而出现双倍空行
+      const documentText = (skill?.skillMd || '').replace(/\r\n?/g, '\n')
+      let body
+      if (!detail || detail.status === 'loading') body = h(State, { title: T('loading') }, SPINNER)
+      else if (detail.status === 'error' || !skill) {
+        body = h(State, { title: detail.error || T('errorGeneric', { error: '' }), hint: T('emptyHint') })
+      } else {
+        body = [
+          h(MetaRow, { key: 'meta', skill, date: false, version: false }),
+          skill.description ? h('div', { key: 'desc', className: 'dsh-skillpie-section' }, h('h3', { className: 'dsh-skillpie-section-title' }, T('descriptionTitle')), h('p', { className: 'dsh-skillpie-paragraph' }, skill.description)) : null,
+          skill.usageInstructions ? h('div', { key: 'usage', className: 'dsh-skillpie-section' }, h('h3', { className: 'dsh-skillpie-section-title' }, T('usageTitle')), h(Markdown, { source: skill.usageInstructions })) : null,
+          h('div', { key: 'doc', className: 'dsh-skillpie-section' },
+            h('h3', { className: 'dsh-skillpie-section-title' }, T('documentTitle')),
+            documentText ? h(Markdown, { source: documentText }) : h('p', { className: 'dsh-skillpie-muted' }, T('paidHint'))),
+          h('dl', { key: 'facts', className: 'dsh-skillpie-facts' },
+            h('dt', null, T('authorLabel')), h('dd', null, authorOf(skill) || T('unknownAuthor')),
+            h('dt', null, T('categoryField')), h('dd', null, skill.category || '—'),
+            skill.version?.versionNo ? [h('dt', { key: 'v' }, T('version', { version: '' }).trim()), h('dd', { key: 'vd' }, String(skill.version.versionNo))] : null,
+            SIZE(skill.version?.packageSize) ? [h('dt', { key: 's' }, T('size', { size: '' }).trim()), h('dd', { key: 'sd' }, SIZE(skill.version.packageSize))] : null,
+            DATE(skill.updatedAt) ? [h('dt', { key: 'u' }, T('updatedAt', { date: '' }).trim()), h('dd', { key: 'ud' }, DATE(skill.updatedAt))] : null),
+        ]
+      }
+      return h('div', { className: 'dsh-skillpie-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+        h('div', {
+          className: 'dsh-skillpie-dialog dsh-skillpie-skill-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'dsh-skillpie-skill-title',
+          tabIndex: -1,
+          ref: dialogRef,
+          onClick: (event) => event.stopPropagation(),
+        },
+          h('div', { className: 'dsh-skillpie-dialog-head' },
+            h('h2', { id: 'dsh-skillpie-skill-title', className: 'dsh-skillpie-dialog-title' }, ready ? skill.name : (detail?.name || '')),
+            ready ? h(InvokeLabel, { skill }) : null,
+            view?.purchased ? h(Tag, null, T('purchased')) : null,
+            h('div', { className: 'dsh-skillpie-spacer' }),
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('dismiss'), title: T('dismiss'), onClick: onClose }, '×')),
+          h('div', { className: 'dsh-skillpie-dialog-body' }, body),
+          h('div', { className: 'dsh-skillpie-dialog-foot' },
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: onClose }, T('dismiss')),
+            h('div', { className: 'dsh-skillpie-spacer' }),
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => onOpenSite('skill', detail.name) }, T('openSite')),
+            ready ? h(SkillAction, { skill, view, onInstall, small: true }) : null)))
+    }
+
+    /** 已安装技能的 SKILL.md 弹窗:和技能/插件详情弹窗同一套壳子。 */
+    function SkillFileDialog({ fileName, file, onClose }) {
+      const dialogRef = useRef(null)
+      useEffect(() => {
+        dialogRef.current?.focus()
+        const onKeyDown = (event) => { if (event.key === 'Escape') onClose() }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+      }, [onClose])
+      const current = file && file.name === fileName ? file : null
+      let body
+      if (!current || current.status === 'loading') body = h(State, { title: T('loading') }, SPINNER)
+      else if (current.status === 'error') body = h(State, { title: current.error })
+      else body = h(Markdown, { source: String(current.text || '').replace(/\r\n?/g, '\n') })
+      return h('div', { className: 'dsh-skillpie-overlay', onClick: (event) => { if (event.target === event.currentTarget) onClose() } },
+        h('div', {
+          className: 'dsh-skillpie-dialog dsh-skillpie-skill-dialog',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'dsh-skillpie-skill-file-title',
+          tabIndex: -1,
+          ref: dialogRef,
+          onClick: (event) => event.stopPropagation(),
+        },
+          h('div', { className: 'dsh-skillpie-dialog-head' },
+            h('h2', { id: 'dsh-skillpie-skill-file-title', className: 'dsh-skillpie-dialog-title' }, `${fileName} · ${T('documentTitle')}`),
+            h(InvokeLabel, { skill: { normalizedName: fileName } }),
+            h('div', { className: 'dsh-skillpie-spacer' }),
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('dismiss'), title: T('dismiss'), onClick: onClose }, '×')),
+          h('div', { className: 'dsh-skillpie-dialog-body' }, body),
+          h('div', { className: 'dsh-skillpie-dialog-foot' },
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: onClose }, T('dismiss')))))
     }
 
     /** 「卸载」两步确认:第一下变成「确认卸载」,4 秒内再点一下才真删;点别处/超时自动复位。 */
@@ -1619,6 +2784,103 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
             h('h2', { id: 'dsh-skillpie-publish-title', className: 'dsh-skillpie-dialog-title' }, T('publishTitle')),
             h('span', { className: 'dsh-skillpie-dialog-step' }, stepLabel),
             h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('publishClose'), title: T('publishClose'), disabled: busy, onClick: onClose }, '×')),
+          h('div', { className: 'dsh-skillpie-dialog-body' }, content),
+          h('div', { className: 'dsh-skillpie-dialog-foot' }, foot)))
+    }
+
+    /** 插件发布弹窗:在插件端填写信息,直接提交站点插件收录接口(不再跳官网)。 */
+    function PluginPublishDialog({ categories, onClose, onPublished, onNeedLogin }) {
+      const [step, setStep] = useState('form') // form | done
+      const [form, setForm] = useState({ name: '', title: '', categoryId: '' })
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const [result, setResult] = useState(null)
+      const overlayRef = useRef(null)
+      const dialogRef = useRef(null)
+      const closeRef = useRef(onClose)
+      closeRef.current = onClose
+
+      useEffect(() => {
+        dialogRef.current?.focus()
+        const onKey = (event) => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); closeRef.current() } }
+        const overlay = overlayRef.current
+        const dialog = dialogRef.current
+        const onWheel = (event) => { if (!dialog || !dialog.contains(event.target)) event.preventDefault() }
+        document.addEventListener('keydown', onKey)
+        if (overlay) overlay.addEventListener('wheel', onWheel, { passive: false })
+        return () => {
+          document.removeEventListener('keydown', onKey)
+          if (overlay) overlay.removeEventListener('wheel', onWheel)
+        }
+      }, [busy])
+
+      const field = (label, control, hint) => h('div', { className: 'dsh-skillpie-field' },
+        label ? h('label', { className: 'dsh-skillpie-field-label' }, label) : null,
+        control,
+        hint ? h('div', { className: 'dsh-skillpie-field-hint' }, hint) : null)
+      const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
+      const submit = async () => {
+        const name = form.name.trim()
+        const title = form.title.trim()
+        if (!name) { setError(T('pluginPublishNameRequired')); return }
+        if (name.length < 2 || name.length > 214 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) { setError(T('pluginPublishNameInvalid')); return }
+        if (!title) { setError(T('pluginPublishTitleRequired')); return }
+        const payload = { name, title }
+        if (form.categoryId) payload.categoryId = form.categoryId
+        setBusy(true)
+        setError('')
+        try {
+          const data = await api('plugin-publish', payload)
+          setResult(data.plugin ?? null)
+          setStep('done')
+          onPublished?.(data.plugin ?? null)
+        } catch (failure) {
+          if (failure?.code === 'UNAUTHORIZED') onNeedLogin()
+          else setError(failure?.code === 'NETWORK' ? T('errorNetwork') : failure?.message || T('pluginPublishFailed'))
+        } finally { setBusy(false) }
+      }
+
+      let content
+      let foot
+      if (step === 'form') {
+        content = [
+          h('p', { key: 'intro', className: 'dsh-skillpie-muted' }, T('pluginPublishIntro')),
+          field(T('pluginPublishName'),
+            h('input', { className: 'dsh-skillpie-input', value: form.name, autoFocus: true, placeholder: 'dsh-my-plugin', 'aria-label': T('pluginPublishName'), onChange: (event) => update('name', event.target.value) }),
+            T('pluginPublishNameHint')),
+          field(T('pluginPublishTitleLabel'),
+            h('input', { className: 'dsh-skillpie-input', value: form.title, 'aria-label': T('pluginPublishTitleLabel'), onChange: (event) => update('title', event.target.value) })),
+          field(T('pluginPublishCategory'),
+            h('div', { className: 'dsh-skillpie-selectbox dsh-skillpie-selectbox-field' },
+              h('select', { className: 'dsh-skillpie-select', value: form.categoryId, 'aria-label': T('pluginPublishCategory'), disabled: !categories?.length, onChange: (event) => update('categoryId', event.target.value) },
+                h('option', { value: '' }, T('pluginPublishUncategorized')),
+                (categories || []).map((item) => h('option', { key: item.id, value: item.id }, item.displayName || item.name))),
+              SELECT_CHEVRON)),
+          error ? h('div', { key: 'error', className: 'dsh-skillpie-error', role: 'alert' }, error) : null,
+        ]
+        foot = [
+          h('div', { className: 'dsh-skillpie-spacer' }),
+          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: busy, onClick: onClose }, T('dismiss')),
+          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-primary', disabled: busy, 'aria-busy': busy ? 'true' : 'false', onClick: submit },
+            busy ? SPINNER : null, busy ? T('pluginPublishSubmitting') : T('pluginPublishSubmit')),
+        ]
+      } else {
+        content = [
+          h('div', { key: 'done', className: 'dsh-skillpie-dialog-done' }, T('pluginPublishDoneText', { name: result?.title || result?.name || form.name.trim() })),
+          h('p', { key: 'hint', className: 'dsh-skillpie-muted' }, T('pluginPublishDoneHint')),
+        ]
+        foot = [
+          h('div', { className: 'dsh-skillpie-spacer' }),
+          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-primary', onClick: onClose }, T('dismiss')),
+        ]
+      }
+      const stepLabel = step === 'form' ? T('pluginPublishStepForm') : T('pluginPublishStepDone')
+      return h('div', { className: 'dsh-skillpie-overlay', ref: overlayRef, onMouseDown: (event) => { if (event.target === event.currentTarget && !busy) onClose() } },
+        h('div', { className: 'dsh-skillpie-dialog dsh-skillpie-plugin-publish-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dsh-skillpie-plugin-publish-title', ref: dialogRef, tabIndex: -1 },
+          h('div', { className: 'dsh-skillpie-dialog-head' },
+            h('h2', { id: 'dsh-skillpie-plugin-publish-title', className: 'dsh-skillpie-dialog-title' }, T('pluginPublishDialogTitle')),
+            h('span', { className: 'dsh-skillpie-dialog-step' }, stepLabel),
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('dismiss'), title: T('dismiss'), disabled: busy, onClick: onClose }, '×')),
           h('div', { className: 'dsh-skillpie-dialog-body' }, content),
           h('div', { className: 'dsh-skillpie-dialog-foot' }, foot)))
     }
@@ -2495,12 +3757,32 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       const [me, setMe] = useState(null) // null = 未登录;{ user, expiresAt, loggedInAt }
       const [purchases, setPurchases] = useState(null) // null = 未知;Set<normalizedName>
       const [categories, setCategories] = useState([])
+      // 市场内容:技能 / 插件(独立于技能,数据来自站点插件列表)
+      const [source, setSource] = useState('skills')
+      const [pluginQuery, setPluginQuery] = useState('')
+      const [pluginDebounced, setPluginDebounced] = useState('')
+      const [pluginCategoryId, setPluginCategoryId] = useState('')
+      const [pluginCategories, setPluginCategories] = useState([])
+      const [pluginListing, setPluginListing] = useState({ status: 'idle', items: [], nextCursor: null, error: '' })
+      const [pluginLatest, setPluginLatest] = useState({ status: 'idle', items: [], error: '' })
+      const [pluginTarget, setPluginTarget] = useState(null)
+      const [pluginInstalledList, setPluginInstalledList] = useState([])
+      const [pluginInstalledReady, setPluginInstalledReady] = useState(false)
+      const [pluginInstalledOnly, setPluginInstalledOnly] = useState(false)
+      const [pluginMine, setPluginMine] = useState(false) // 插件「我的发布」开关:只看自己发布的插件
+      const [pluginBusy, setPluginBusy] = useState([])
+      // 已加载过的站点插件(包名/名称 → 插件对象):「已安装」筛选里优先用站点元数据(标题/分类/README),
+      // 站点目录里没有的本机插件再用宿主 pluginManager 的数据兜底
+      const pluginCatalogRef = useRef(new Map())
       const [installedList, setInstalledList] = useState([])
       const [installedNames, setInstalledNames] = useState([])
       // 首次「已安装」落地之前不取列表:否则第一页是带着已安装的取回来的,剔掉后缺一截、也凑不满
       const [installedReady, setInstalledReady] = useState(false)
-      // 视图:market / installed / detail(name) / file(name)
+      // 视图:market / installed;技能详情与 SKILL.md 改为弹窗(不切页)
       const [view, setView] = useState({ mode: 'market' })
+      const [skillTarget, setSkillTarget] = useState(null) // 技能详情弹窗 { name }
+      const [fileTarget, setFileTarget] = useState(null) // SKILL.md 弹窗 { name }
+      const [pluginPublishOpen, setPluginPublishOpen] = useState(false)
       // 筛选与列表
       const [query, setQuery] = useState('')
       const [debounced, setDebounced] = useState('')
@@ -2540,6 +3822,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
       installedRef.current = installedList
       useEffect(() => () => { prepSeq.current += 1 }, [])
       const mineOn = mine && Boolean(me?.user?.id) // 「我的发布」生效中:按作者过滤要用账户 id
+      const pluginMineOn = pluginMine && Boolean(me?.user?.id) // 插件「我的发布」生效中(接口要带登录态)
       const listKey = `${debounced}\u0000${categoryId}\u0000${sort}\u0000${filter}\u0000${mineOn ? String(me.user.id) : ''}`
       // 列表请求参数:「我的发布」按作者过滤(这时不剔已安装——自己的技能多半本地也装着,剔了列表就是空的);
       // 平时把已安装的剔掉(宿主取回后剔,凑不满一页会接着翻页),列表里只剩还没装的
@@ -2570,7 +3853,8 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         } catch { return null }
       })())
       const flowKey = flow ? (flow.type === 'pair' ? `pair:${flow.code}` : `pay:${flow.orderNo}`) : ''
-      const detailName = view.mode === 'detail' || view.mode === 'file' ? view.name : ''
+      const detailName = skillTarget?.name || ''
+      const fileName = fileTarget?.name || ''
 
       const readMeCache = () => {
         try {
@@ -2596,6 +3880,58 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         })
         .catch(() => {})
         .finally(() => setInstalledReady(true))
+      const loadPluginInstalled = () => api('plugin-installed')
+        .then((data) => {
+          const plugins = Array.isArray(data.plugins) ? data.plugins : []
+          setPluginInstalledList(plugins
+            .filter((plugin) => plugin && typeof plugin.name === 'string' && plugin.name !== '')
+            .map((plugin) => ({
+              name: plugin.name,
+              spec: typeof plugin.spec === 'string' && plugin.spec ? plugin.spec : plugin.name,
+              version: typeof plugin.version === 'string' ? plugin.version : '',
+              enabled: plugin.enabled === true,
+              updatable: plugin.updatable === true,
+              removable: plugin.removable === true,
+              official: plugin.official === true,
+              description: typeof plugin.description === 'string' ? plugin.description : '',
+              meta: plugin.meta && typeof plugin.meta === 'object' ? {
+                title: plugin.meta.title ?? '',
+                description: plugin.meta.description ?? '',
+                icon: typeof plugin.meta.icon === 'string' ? plugin.meta.icon : '',
+              } : {},
+            })))
+        })
+        .catch(() => {})
+        .finally(() => setPluginInstalledReady(true))
+      const rememberPluginCatalog = (plugins) => {
+        const map = pluginCatalogRef.current
+        for (const plugin of (Array.isArray(plugins) ? plugins : [])) {
+          if (!plugin || typeof plugin !== 'object') continue
+          for (const key of [plugin.spec, plugin.name]) {
+            if (typeof key === 'string' && key !== '') map.set(key, plugin)
+          }
+        }
+      }
+      const installedPluginRecord = (plugin) => {
+        if (!plugin) return null
+        const keys = [plugin.spec, plugin.name].filter((name) => typeof name === 'string' && name !== '')
+        return pluginInstalledList.find((installed) => keys.includes(installed.name) || keys.includes(installed.spec)) || null
+      }
+      const isPluginInstalled = (plugin) => Boolean(installedPluginRecord(plugin))
+      const catalogPluginFor = (installed) => {
+        const map = pluginCatalogRef.current
+        const keys = [installed?.name, installed?.spec].filter((name) => typeof name === 'string' && name !== '')
+        for (const key of keys) {
+          if (map.has(key)) return map.get(key)
+        }
+        return null
+      }
+      const pluginUpdateVersion = (plugin) => {
+        const installed = installedPluginRecord(plugin)
+        const latest = typeof plugin?.version === 'string' ? plugin.version.trim() : ''
+        if (!installed || installed.updatable !== true || !installed.version || !latest) return null
+        return comparePluginVersions(latest, installed.version) > 0 ? latest : null
+      }
 
       const onInstalled = (result, title) => {
         const name = result?.normalizedName
@@ -2670,6 +4006,23 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         })
       }
 
+      // 发布插件:没登录先走配对登录,登录后(next.type === 'plugin-publish')自动打开弹窗
+      const openPluginPublish = () => {
+        if (meLoadedRef.current) {
+          if (!me) startPair({ type: 'plugin-publish' })
+          else setPluginPublishOpen(true)
+          return
+        }
+        const seq = ++prepSeq.current
+        setPublishPrep({ status: 'checking', checks: {} })
+        meTaskRef.current.then((account) => {
+          if (seq !== prepSeq.current) return
+          setPublishPrep({ status: 'idle', checks: {} })
+          if (!account) startPair({ type: 'plugin-publish' })
+          else setPluginPublishOpen(true)
+        })
+      }
+
       // 检查本地技能:按钮转圈期间不弹窗;检查完弹窗一打开就是最终列表。整体失败(宿主/网络不通)不弹窗,原因放提示条
       const runPublishCheck = () => {
         setView({ mode: 'market' })
@@ -2700,6 +4053,18 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           return
         }
         meTaskRef.current.then((account) => { if (!account) startPair({ type: 'mine' }); else setMine(true) })
+      }
+
+      // 插件「我的发布」开关:与技能一致,没登录先走配对登录,登录后 next.type === 'plugin-mine' 自动打开
+      const togglePluginMine = () => {
+        if (pluginMine) { setPluginMine(false); return }
+        const enable = () => { setPluginInstalledOnly(false); setPluginMine(true) }
+        if (meLoadedRef.current) {
+          if (!me) startPair({ type: 'plugin-mine' })
+          else enable()
+          return
+        }
+        meTaskRef.current.then((account) => { if (!account) startPair({ type: 'plugin-mine' }); else enable() })
       }
 
       const handleInstallError = async (error, skill) => {
@@ -2759,6 +4124,102 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         }
       }
 
+      const installPlugin = async (plugin) => {
+        if (!plugin || typeof plugin.id !== 'string' || pluginBusy.includes(plugin.id)) return
+        const title = plugin.title || plugin.name || ''
+        setPluginBusy((list) => [...list, plugin.id])
+        try {
+          const data = await api('plugin-install', { id: plugin.id })
+          const result = data.result || {}
+          if (result.application === 'failed' || result.application === 'cancelled') {
+            const detail = result.error?.message || result.error?.code || T('pluginLoadFailed')
+            setNotice({ kind: 'error', text: T('pluginInstallFailed', { error: detail }) })
+            return
+          }
+          setNotice({
+            kind: 'success',
+            text: T(result.application === 'restart-required' ? 'pluginInstallRestart' : 'pluginInstallDone', { title }),
+          })
+          loadPluginInstalled()
+        } catch (error) {
+          const detail = error.code === 'NETWORK'
+            ? T('errorNetwork')
+            : error.code === 'PLUGIN_MANAGER_UNAVAILABLE'
+              ? T('pluginInstallUnavailable')
+              : T('pluginInstallFailed', { error: error.message || T('pluginLoadFailed') })
+          setNotice({ kind: 'error', text: detail })
+        } finally {
+          setPluginBusy((list) => list.filter((id) => id !== plugin.id))
+        }
+      }
+
+      const updatePlugin = async (plugin) => {
+        if (!plugin || typeof plugin.id !== 'string' || pluginBusy.includes(plugin.id)) return
+        const title = plugin.title || plugin.name || ''
+        setPluginBusy((list) => [...list, plugin.id])
+        try {
+          const data = await api('plugin-update', { id: plugin.id })
+          const result = data.result || {}
+          if (result.application === 'failed' || result.application === 'cancelled') {
+            const detail = result.error?.message || result.error?.code || T('pluginLoadFailed')
+            setNotice({ kind: 'error', text: T('pluginUpdateFailed', { error: detail }) })
+            return
+          }
+          setNotice({
+            kind: 'success',
+            text: T(result.application === 'restart-required' ? 'pluginUpdateRestart' : 'pluginUpdateDone', { title }),
+          })
+          await loadPluginInstalled()
+        } catch (error) {
+          const detail = error.code === 'NETWORK'
+            ? T('errorNetwork')
+            : error.code === 'PLUGIN_MANAGER_UNAVAILABLE'
+              ? T('pluginInstallUnavailable')
+              : T('pluginUpdateFailed', { error: error.message || T('pluginLoadFailed') })
+          setNotice({ kind: 'error', text: detail })
+        } finally {
+          setPluginBusy((list) => list.filter((id) => id !== plugin.id))
+        }
+      }
+
+      const uninstallPlugin = async (plugin) => {
+        if (!plugin || typeof plugin.id !== 'string' || pluginBusy.includes(plugin.id)) {
+          return { ok: false, message: T('pluginLoadFailed') }
+        }
+        const title = plugin.title || plugin.name || ''
+        setPluginBusy((list) => [...list, plugin.id])
+        try {
+          // 本机插件可能在站点目录里没有(id 为 local:<name> 或详情打不开),直接按宿主包名卸载
+          const payload = plugin.local
+            ? { name: plugin.name, spec: plugin.spec || plugin.name }
+            : { id: plugin.id, ...(plugin.name ? { name: plugin.name } : {}), ...(plugin.spec ? { spec: plugin.spec } : {}) }
+          const data = await api('plugin-uninstall', payload)
+          const result = data.result || {}
+          if (result.application === 'failed' || result.application === 'cancelled') {
+            const detail = result.error?.message || result.error?.code || T('pluginLoadFailed')
+            const message = T('pluginUninstallFailed', { error: detail })
+            setNotice({ kind: 'error', text: message })
+            return { ok: false, message }
+          }
+          setNotice({
+            kind: 'success',
+            text: T(result.application === 'restart-required' ? 'pluginUninstallRestart' : 'pluginUninstallDone', { title }),
+          })
+          await loadPluginInstalled()
+          return { ok: true }
+        } catch (error) {
+          const message = error.code === 'NETWORK'
+            ? T('errorNetwork')
+            : error.code === 'PLUGIN_MANAGER_UNAVAILABLE'
+              ? T('pluginInstallUnavailable')
+              : T('pluginUninstallFailed', { error: error.message || T('pluginLoadFailed') })
+          setNotice({ kind: 'error', text: message })
+          return { ok: false, message }
+        } finally {
+          setPluginBusy((list) => list.filter((id) => id !== plugin.id))
+        }
+      }
+
       const openSite = async (kind, name) => {
         try { await api('open-external', kind === 'skill' ? { kind, name } : { kind }) } catch (error) {
           setNotice({ kind: 'error', text: error.code === 'NETWORK' ? T('errorNetwork') : T('errorGeneric', { error: error.message }) })
@@ -2773,7 +4234,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           await api('uninstall', { name })
           setNotice({ kind: 'success', text: T('noticeUninstalled', { title: skill.title || name }) })
           loadInstalled()
-          if (view.mode === 'file' && view.name === name) setView({ mode: 'installed' })
+          if (fileTarget && fileTarget.name === name) setFileTarget(null)
         } catch (error) {
           setNotice({ kind: 'error', text: error.code === 'NETWORK' ? T('errorNetwork') : T('errorGeneric', { error: error.message }) })
         } finally {
@@ -2802,7 +4263,9 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           .catch(() => { if (!cancelled) setMe(null); return null })
           .finally(() => { if (!cancelled) meLoadedRef.current = true })
         api('categories').then((data) => { if (!cancelled) setCategories(Array.isArray(data.categories) ? data.categories : []) }).catch(() => {})
+        api('plugin-categories').then((data) => { if (!cancelled) setPluginCategories(Array.isArray(data.categories) ? data.categories : []) }).catch(() => {})
         loadInstalled()
+        loadPluginInstalled()
         return () => { cancelled = true }
       }, [])
 
@@ -2823,9 +4286,16 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         return () => clearTimeout(timer)
       }, [query])
 
+      // 插件搜索防抖
+      useEffect(() => {
+        const timer = setTimeout(() => setPluginDebounced(pluginQuery.trim()), 300)
+        return () => clearTimeout(timer)
+      }, [pluginQuery])
+
       // 市场列表(筛选变化整表重取)。从「我的发布」切回全部时,上一次的列表原样可用(已安装由渲染层隐藏):直接拿回来,不再等站点
       useEffect(() => {
         if (view.mode !== 'market') { listingCache.current = null; return undefined } // 离开市场页就作废:回来时(比如卸载完)要重取
+        if (source !== 'skills') return undefined // 插件模式不重取技能列表,切回技能时缓存仍可用
         if (mine && !me) return undefined // 「我的发布」开着却没有账户:不按作者查,渲染层给登录提示
         if (!installedReady) return undefined // 已安装还没落地:等它,请求里要带上已安装名
         let cancelled = false
@@ -2861,10 +4331,10 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
             })
         }
         return () => { cancelled = true }
-      }, [listKey, view.mode === 'market', reloadKey, installedReady])
+      }, [listKey, view.mode === 'market', source, reloadKey, installedReady])
 
       // 「最近收录」只在无条件浏览(无搜索、全部分类、全部价格、默认排序)时出现;刷新按钮也重取
-      const latestVisible = view.mode === 'market' && !mine && debounced === '' && categoryId === '' && filter === 'all' && sort === SORTS[0]
+      const latestVisible = view.mode === 'market' && source === 'skills' && !mine && debounced === '' && categoryId === '' && filter === 'all' && sort === SORTS[0]
       const latestCacheRef = useRef(null) // 内存层:本次挂载里命中过就不用反复解析 sessionStorage
       useEffect(() => {
         if (!latestVisible || !installedReady) return undefined
@@ -2903,33 +4373,87 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         return () => { cancelled = true }
       }, [latestVisible, reloadKey, installedReady])
 
+      // 插件列表:进入插件模式或筛选/搜索变化时整表重取;「我的发布」走 /api/user/me/plugins
+      useEffect(() => {
+        if (view.mode !== 'market' || source !== 'plugins') return undefined
+        if (pluginMine && !me) return undefined // 开关开着却没有账户:渲染层给登录提示
+        let cancelled = false
+        setPluginListing({ status: 'loading', items: [], nextCursor: null, error: '' })
+        const request = pluginMineOn
+          ? api('plugin-mine')
+          : api('plugins', {
+            query: pluginDebounced,
+            categoryId: pluginCategoryId || undefined,
+            limit: PLUGIN_PAGE_SIZE,
+          })
+        request
+          .then((data) => {
+            if (cancelled) return
+            const items = Array.isArray(data.plugins) ? data.plugins : []
+            rememberPluginCatalog(items)
+            setPluginListing({
+              status: 'ready',
+              items,
+              nextCursor: pluginMineOn ? null : (data.nextCursor ?? null),
+              error: '',
+            })
+          })
+          .catch((error) => {
+            if (cancelled) return
+            if (error.code === 'UNAUTHORIZED') setMe(null)
+            setPluginListing({ status: 'error', items: [], nextCursor: null, error: error.code === 'NETWORK' ? T('errorNetwork') : error.message })
+          })
+        return () => { cancelled = true }
+      }, [view.mode === 'market', source, pluginMine, pluginMineOn, pluginDebounced, pluginCategoryId, reloadKey])
+
+      // 插件「最近收录」:无条件浏览插件目录时展示,与技能「最近收录」同款 9 张卡(3 屏)
+      const pluginLatestVisible = view.mode === 'market' && source === 'plugins' && !pluginMine && !pluginInstalledOnly && pluginDebounced === '' && pluginCategoryId === ''
+      useEffect(() => {
+        if (!pluginLatestVisible) return undefined
+        let cancelled = false
+        setPluginLatest({ status: 'loading', items: [], error: '' })
+        api('plugins', { sort: 'latest', limit: LATEST_FETCH })
+          .then((data) => {
+            if (cancelled) return
+            const items = (Array.isArray(data.plugins) ? data.plugins : []).slice(0, LATEST_PAGE)
+            rememberPluginCatalog(items)
+            setPluginLatest({ status: 'ready', items, error: '' })
+          })
+          .catch((error) => {
+            if (cancelled) return
+            setPluginLatest({ status: 'error', items: [], error: error.code === 'NETWORK' ? T('errorNetwork') : error.message })
+          })
+        return () => { cancelled = true }
+      }, [pluginLatestVisible, reloadKey])
 
       // 进入已安装视图时重取
       useEffect(() => {
         if (view.mode === 'installed') loadInstalled()
       }, [view.mode === 'installed'])
 
-      // 详情
+      // 技能详情弹窗
       useEffect(() => {
-        if (view.mode !== 'detail') return undefined
+        if (!skillTarget) return undefined
+        const name = skillTarget.name
         let cancelled = false
-        setDetail({ name: view.name, status: 'loading', data: null, error: '' })
-        api('detail', { name: view.name })
-          .then((data) => { if (!cancelled) setDetail({ name: view.name, status: 'ready', data: data.detail ?? null, error: '' }) })
-          .catch((error) => { if (!cancelled) setDetail({ name: view.name, status: 'error', data: null, error: error.code === 'NETWORK' ? T('errorNetwork') : error.message }) })
+        setDetail({ name, status: 'loading', data: null, error: '' })
+        api('detail', { name })
+          .then((data) => { if (!cancelled) setDetail({ name, status: 'ready', data: data.detail ?? null, error: '' }) })
+          .catch((error) => { if (!cancelled) setDetail({ name, status: 'error', data: null, error: error.code === 'NETWORK' ? T('errorNetwork') : error.message }) })
         return () => { cancelled = true }
-      }, [detailName, view.mode === 'detail', detailTick])
+      }, [detailName, Boolean(skillTarget), detailTick])
 
-      // SKILL.md 查看
+      // SKILL.md 弹窗
       useEffect(() => {
-        if (view.mode !== 'file') return undefined
+        if (!fileTarget) return undefined
+        const name = fileTarget.name
         let cancelled = false
-        setFile({ name: view.name, status: 'loading', text: '', error: '' })
-        api('skill-file', { name: view.name })
-          .then((data) => { if (!cancelled) setFile({ name: view.name, status: 'ready', text: typeof data.text === 'string' ? data.text : '', error: '' }) })
-          .catch((error) => { if (!cancelled) setFile({ name: view.name, status: 'error', text: '', error: error.code === 'NETWORK' ? T('errorNetwork') : error.message }) })
+        setFile({ name, status: 'loading', text: '', error: '' })
+        api('skill-file', { name })
+          .then((data) => { if (!cancelled) setFile({ name, status: 'ready', text: typeof data.text === 'string' ? data.text : '', error: '' }) })
+          .catch((error) => { if (!cancelled) setFile({ name, status: 'error', text: '', error: error.code === 'NETWORK' ? T('errorNetwork') : error.message }) })
         return () => { cancelled = true }
-      }, [detailName, view.mode === 'file'])
+      }, [fileName, Boolean(fileTarget)])
 
       // 配对登录:轮询直到 authorized / expired;窗口回到前台立刻查一次
       useEffect(() => {
@@ -2957,6 +4481,8 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
               setNotice({ kind: 'success', text: T('loginDone') })
               if (flow.next) {
                 if (flow.next.type === 'publish') runPublishCheck()
+                else if (flow.next.type === 'plugin-publish') setPluginPublishOpen(true)
+                else if (flow.next.type === 'plugin-mine') { setSource('plugins'); setPluginInstalledOnly(false); setPluginMine(true) }
                 else if (flow.next.type === 'mine') setMine(true)
                 else if (flow.next.type === 'pay') { setView({ mode: 'market' }); setPayTier(flow.next.tier || null); setPayReason(flow.next.reason || null); setPayOpen(flow.next.mode === 'member' ? 'member' : 'points') }
                 else if (flow.next.type === 'unlock') unlockAfterLogin(flow.next)
@@ -2991,12 +4517,19 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
 
       // 刷新:列表整表重取,账户与已安装目录也顺手对一遍
       const refresh = () => {
+        if (source === 'plugins') {
+          setReloadKey((n) => n + 1)
+          api('plugin-categories').then((data) => setPluginCategories(Array.isArray(data.categories) ? data.categories : [])).catch(() => {})
+          loadPluginInstalled()
+          return
+        }
         setReloadKey((n) => n + 1)
         reloadMe()
         loadInstalled()
       }
 
       const moreInFlight = useRef(false)
+      const pluginMoreInFlight = useRef(false)
       // 翻到的页累加进首屏缓存(仅无条件浏览且已安装列表没变时);刷新按钮重取后缓存整份替换
       const accumulateMarketCache = (next) => {
         if (mineOn || debounced !== '' || categoryId !== '' || filter !== 'all' || sort !== SORTS[0] || reloadKey !== 0) return
@@ -3045,6 +4578,36 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           })
           .finally(() => { moreInFlight.current = false })
       }
+      const pluginLoadMore = () => {
+        if (pluginMoreInFlight.current || pluginMine || pluginListing.status !== 'ready' || !pluginListing.nextCursor) return
+        const cursor = pluginListing.nextCursor
+        pluginMoreInFlight.current = true
+        setPluginListing((prev) => ({ ...prev, status: 'more' }))
+        api('plugins', {
+          query: pluginDebounced,
+          categoryId: pluginCategoryId || undefined,
+          cursor,
+          limit: PLUGIN_PAGE_SIZE,
+        })
+          .then((data) => {
+            const incoming = Array.isArray(data.plugins) ? data.plugins : []
+            rememberPluginCatalog(incoming)
+            setPluginListing((prev) => {
+              const seen = new Set(prev.items.map((plugin) => plugin.id))
+              return {
+                status: 'ready',
+                items: [...prev.items, ...incoming.filter((plugin) => plugin && !seen.has(plugin.id))],
+                nextCursor: data.nextCursor ?? null,
+                error: '',
+              }
+            })
+          })
+          .catch((error) => {
+            setPluginListing((prev) => ({ ...prev, status: 'ready' }))
+            setNotice({ kind: 'error', text: error.code === 'NETWORK' ? T('errorNetwork') : T('errorGeneric', { error: error.message }) })
+          })
+          .finally(() => { pluginMoreInFlight.current = false })
+      }
 
       // 滚到底自动取下一页:列表末尾放一个哨兵,进入视口(提前 240px)就加载。换了一批列表、翻了一页都重挂观察器——
       // 新观察器会立刻回调一次,首屏没铺满时能接着往下取;环境没有 IntersectionObserver 时退回「加载更多」按钮。
@@ -3062,6 +4625,19 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         if (sentinelRef.current) observer.observe(sentinelRef.current)
         return () => observer.disconnect()
       }, [hasMore, marketVisible, autoPaging, listKey, reloadKey, listing.nextCursor, listing.skills.length])
+      const pluginSentinelRef = useRef(null)
+      const pluginLoadMoreRef = useRef(null)
+      pluginLoadMoreRef.current = pluginLoadMore
+      const pluginHasMore = !pluginInstalledOnly && !pluginMine && !!pluginListing.nextCursor
+      const pluginVisible = view.mode === 'market' && source === 'plugins'
+      useEffect(() => {
+        if (!pluginHasMore || !pluginVisible || !autoPaging) return undefined
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) pluginLoadMoreRef.current()
+        }, { rootMargin: '240px 0px' })
+        if (pluginSentinelRef.current) observer.observe(pluginSentinelRef.current)
+        return () => observer.disconnect()
+      }, [pluginHasMore, pluginVisible, autoPaging, pluginDebounced, pluginCategoryId, reloadKey, pluginListing.nextCursor, pluginListing.items.length])
 
       // ── 渲染 ──
       // 未登录/购买清单还没回来时一律按「未购买」处理:付费技能显示「N积分」,点了先登录再弹解锁确认
@@ -3079,7 +4655,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         if (flow.type === 'pair') {
           if (flowState === 'starting') return h('div', { className: 'dsh-skillpie-strip', role: 'status' }, SPINNER, h('span', { className: 'dsh-skillpie-strip-text' }, T('pairStarting')))
           if (flowState === 'waiting') {
-            const nextText = { publish: T('pairWaitingForPublish'), mine: T('pairWaitingForMine') }
+            const nextText = { publish: T('pairWaitingForPublish'), mine: T('pairWaitingForMine'), 'plugin-mine': T('pairWaitingForPluginMine') }
             const text = flow.next ? (nextText[flow.next.type] ?? T('pairWaitingWithNext', { title: flow.next.title })) : T('pairWaiting')
             return h('div', { className: 'dsh-skillpie-strip', role: 'status' },
               SPINNER,
@@ -3112,37 +4688,69 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
         : null
 
       let body
-      if (view.mode === 'detail') {
-        body = detail && detail.name === view.name
-          ? h(SkillDetail, { detail, view: { busy: busy.includes(view.name), installed: installedNames.includes(view.name), purchased: purchases ? purchases.has(view.name) : false }, onBack: () => setView({ mode: 'market' }), onInstall: installSkill, onOpenSite: openSite })
-          : h(State, { title: T('loading') }, SPINNER)
-      } else if (view.mode === 'file') {
-        const back = h('div', { className: 'dsh-skillpie-toolbar' },
-          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => setView({ mode: 'installed' }) }, ICON_BACK, T('backList')),
-          h('div', { className: 'dsh-skillpie-spacer' }))
-        body = h('div', { className: 'dsh-skillpie' }, back,
-          h('div', { className: 'dsh-skillpie-head' }, h('h2', { className: 'dsh-skillpie-title' }, `${view.name} · ${T('documentTitle')}`), h(InvokeLabel, { skill: { normalizedName: view.name } })),
-          file && file.name === view.name
-            ? (file.status === 'loading' ? h(State, { title: T('loading') }, SPINNER)
-              : file.status === 'error' ? h(State, { title: file.error }, h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => setView({ mode: 'installed' }) }, T('backList')))
-                : h('pre', { className: 'dsh-skillpie-doc' }, String(file.text || '').replace(/\r\n?/g, '\n')))
-            : h(State, { title: T('loading') }, SPINNER))
-      } else if (view.mode === 'installed') {
-        body = h(InstalledList, { skills: installedList, busy, onOpenFile: (skill) => setView({ mode: 'file', name: skill.normalizedName }), onUpdate: (skill) => installSkill({ normalizedName: skill.normalizedName, name: skill.title || skill.normalizedName, price: 0, isFree: false }), onUninstall: uninstallSkill, onBack: () => setView({ mode: 'market' }) })
+      if (view.mode === 'installed') {
+        body = h(InstalledList, { skills: installedList, busy, onOpenFile: (skill) => setFileTarget({ name: skill.normalizedName }), onUpdate: (skill) => installSkill({ normalizedName: skill.normalizedName, name: skill.title || skill.normalizedName, price: 0, isFree: false }), onUninstall: uninstallSkill, onBack: () => setView({ mode: 'market' }) })
       } else {
-        const toolbar = h('div', { className: 'dsh-skillpie-toolbar', role: 'search' },
-          h('div', { className: 'dsh-skillpie-searchbox' }, ICON_SEARCH,
-            h('input', { type: 'search', className: 'dsh-skillpie-search', value: query, placeholder: T('searchPlaceholder'), 'aria-label': T('searchLabel'), onChange: (event) => setQuery(event.target.value) })),
-          // 刷新紧跟搜索框;搜索框吃掉工具条剩余宽度(不再放 spacer 与它分摊)
-          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('refresh'), title: T('refresh'), disabled: listing.status === 'loading' || listing.status === 'more', onClick: refresh }, ICON_REFRESH),
-          h('div', { className: 'dsh-skillpie-segment', role: 'group', 'aria-label': T('filterLabel') },
+        const pluginMode = source === 'plugins'
+        const sourceSwitch = h('div', { className: 'dsh-skillpie-segtabs dsh-skillpie-source-switch', role: 'tablist', 'aria-label': T('modeSwitchLabel') },
+          h('button', { type: 'button', role: 'tab', className: 'dsh-skillpie-segtab', 'aria-selected': source === 'skills' ? 'true' : 'false', onClick: () => setSource('skills') }, T('modeSkill')),
+          h('button', { type: 'button', role: 'tab', className: 'dsh-skillpie-segtab', 'aria-selected': source === 'plugins' ? 'true' : 'false', onClick: () => setSource('plugins') }, T('modePlugin')))
+        const refreshButton = h('button', {
+          type: 'button',
+          className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon',
+          'aria-label': T('refresh'),
+          title: T('refresh'),
+          disabled: pluginMode ? (pluginListing.status === 'loading' || pluginListing.status === 'more') : (listing.status === 'loading' || listing.status === 'more'),
+          onClick: refresh,
+        }, ICON_REFRESH)
+        const pluginTools = pluginMode ? [
+          h('button', {
+            key: 'installed',
+            type: 'button',
+            className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-plugin-installed-toggle',
+            'aria-pressed': pluginInstalledOnly ? 'true' : 'false',
+            title: T('installedTitle'),
+            onClick: () => {
+              const next = !pluginInstalledOnly
+              setPluginInstalledOnly(next)
+              if (next) { setPluginMine(false); loadPluginInstalled() }
+            },
+          }, T('installedTitle')),
+          h('button', {
+            key: 'mine',
+            type: 'button',
+            className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-plugin-mine-toggle',
+            'aria-pressed': pluginMine ? 'true' : 'false',
+            title: T(pluginMine ? 'pluginMineOnHint' : 'pluginMineHint'),
+            onClick: togglePluginMine,
+          }, T('pluginMine')),
+          h('button', {
+            key: 'publish',
+            type: 'button',
+            className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary',
+            disabled: publishPrep.status === 'checking',
+            'aria-busy': publishPrep.status === 'checking' ? 'true' : 'false',
+            onClick: openPluginPublish,
+          }, publishPrep.status === 'checking' ? SPINNER : T('pluginPublish')),
+        ] : []
+        const skillTools = pluginMode ? pluginTools : [
+          h('div', { key: 'filters', className: 'dsh-skillpie-segment', role: 'group', 'aria-label': T('filterLabel') },
             FILTERS.map((item) => h('button', { key: item, type: 'button', className: 'dsh-skillpie-pill', 'aria-pressed': filter === item ? 'true' : 'false', onClick: () => setFilter(item) }, T(`filter${cap(item)}`)))),
-          h('div', { className: 'dsh-skillpie-segment', role: 'group', 'aria-label': T('installedTitle') },
-            h('button', { type: 'button', className: 'dsh-skillpie-pill', onClick: () => setView({ mode: 'installed' }) }, T('installedTitle'))),
-          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', 'aria-pressed': mine ? 'true' : 'false', title: T(mine ? 'mineOnHint' : 'mineHint'), onClick: toggleMine }, T('mine')),
-          h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary', disabled: flowState === 'starting' || publishPrep.status === 'checking', 'aria-busy': publishPrep.status === 'checking' ? 'true' : 'false', onClick: openPublish },
+          h('button', { key: 'installed', type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-skill-installed-toggle', title: T('installedTitle'), onClick: () => setView({ mode: 'installed' }) }, T('installedTitle')),
+          h('button', { key: 'mine', type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', 'aria-pressed': mine ? 'true' : 'false', title: T(mine ? 'mineOnHint' : 'mineHint'), onClick: toggleMine }, T('mine')),
+          h('button', { key: 'publish', type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-primary', disabled: flowState === 'starting' || publishPrep.status === 'checking', 'aria-busy': publishPrep.status === 'checking' ? 'true' : 'false', onClick: openPublish },
             publishPrep.status === 'checking' ? SPINNER : T('publish'),
-            publishPrep.status === 'checking' ? T('publishCheckingAll') : null))
+            publishPrep.status === 'checking' ? T('publishCheckingAll') : null),
+        ]
+        const toolbar = h('div', { className: pluginMode ? 'dsh-skillpie-toolbar dsh-skillpie-toolbar-plugin' : 'dsh-skillpie-toolbar', role: 'search' },
+          sourceSwitch,
+          h('div', { className: 'dsh-skillpie-searchbox' }, ICON_SEARCH,
+            pluginMode
+              ? h('input', { type: 'search', className: 'dsh-skillpie-search', value: pluginQuery, placeholder: T('searchPlaceholderPlugin'), 'aria-label': T('searchLabelPlugin'), onChange: (event) => setPluginQuery(event.target.value) })
+              : h('input', { type: 'search', className: 'dsh-skillpie-search', value: query, placeholder: T('searchPlaceholder'), 'aria-label': T('searchLabel'), onChange: (event) => setQuery(event.target.value) })),
+          // 刷新紧跟搜索框;搜索框吃掉工具条剩余宽度(不再放 spacer 与它分摊)
+          refreshButton,
+          ...skillTools)
         // 分类不用下拉,直接平铺在工具条下一行;站点给了计数就带在名字后面(通用技能(1.2k)),「全部」是各分类之和
         // 胶囊文字 = 分类名 + 半角括号的计数。括号单独放 span、标 lang="en" 并把西文字体排前面:
         // 在中文环境里系统会按中文标点渲染半角括号(两侧留白大、看着像全角),这样才是紧凑的西文括号
@@ -3161,7 +4769,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           h('select', { className: 'dsh-skillpie-select', value: sort, 'aria-label': T('sortLabel'), onChange: (event) => setSort(event.target.value) },
             SORTS.map((item) => h('option', { key: item, value: item }, T(`sort${cap(item)}`)))),
           SELECT_CHEVRON)
-        const categoryRow = h('div', { className: 'dsh-skillpie-categories', role: 'group', 'aria-label': T('categoryLabel') },
+        const skillCategoryRow = h('div', { className: 'dsh-skillpie-categories', role: 'group', 'aria-label': T('categoryLabel') },
           categories.length
             ? [
               h('button', { key: 'all', type: 'button', className: 'dsh-skillpie-chip dsh-skillpie-chip-all', 'aria-pressed': categoryId === '' ? 'true' : 'false', onClick: () => setCategoryId('') }, chipLabel(T('allCategories'), categories.reduce((sum, item) => sum + (Number(item.skillCount) || 0), 0))),
@@ -3170,47 +4778,137 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
             ]
             : null,
           h('div', { className: 'dsh-skillpie-categories-end' }, sortBox))
+        // 插件分类带上插件数量;不按价格/排序筛选,胶囊行不带右端排序,只做搜索 + 分类
+        const pluginCategoryRow = pluginCategories.length
+          ? h('div', { className: 'dsh-skillpie-categories', role: 'group', 'aria-label': T('categoryLabel') },
+            [
+              h('button', { key: 'all', type: 'button', className: 'dsh-skillpie-chip dsh-skillpie-chip-all', 'aria-pressed': pluginCategoryId === '' ? 'true' : 'false', onClick: () => setPluginCategoryId('') }, chipLabel(T('allCategories'), pluginCategories.reduce((sum, item) => sum + (Number(item.pluginCount) || 0), 0))),
+              h('div', { key: 'scroll', className: 'dsh-skillpie-category-scroll' },
+                pluginCategories.map((item) => h('button', { key: item.id, type: 'button', className: 'dsh-skillpie-chip', 'aria-pressed': pluginCategoryId === item.id ? 'true' : 'false', onClick: () => setPluginCategoryId(item.id) }, chipLabel(item.displayName || item.name, item.pluginCount)))),
+            ])
+          : null
+        const categoryRow = pluginMode ? pluginCategoryRow : skillCategoryRow
         // 「最近收录」横向栏(只在无条件浏览时出现)
         const rail = latestVisible
-          ? h(LatestRail, { latest, view: cardView, onOpen: (item) => setView({ mode: 'detail', name: item.normalizedName }), onInstall: installSkill, onRetry: () => setReloadKey((n) => n + 1) })
+          ? h(LatestRail, { latest, view: cardView, onOpen: (item) => setSkillTarget({ name: item.normalizedName }), onInstall: installSkill, onRetry: () => setReloadKey((n) => n + 1) })
+          : null
+        const pluginRail = pluginLatestVisible
+          ? h(PluginLatestRail, { latest: pluginLatest, isInstalled: isPluginInstalled, updateVersionFor: pluginUpdateVersion, busy: pluginBusy, onOpen: setPluginTarget, onInstall: installPlugin, onUpdate: updatePlugin, onRetry: () => setReloadKey((n) => n + 1) })
           : null
         // 渲染时再按已安装过滤一次:刚装上的卡片立刻消失,列表不用整表重取;「我的发布」不剔
         const visibleSkills = mineOn ? listing.skills : listing.skills.filter((skill) => !installedNames.includes(skill.normalizedName))
+        // 「已安装」模式:以宿主 pluginManager 为准,站点目录里有的优先用站点数据(标题/分类/README),
+        // 站点里没有的直接用本机元数据构造卡片(离线/站点未收录也能看到和卸载)
+        const pluginMatchesFilter = (plugin) => {
+          if (!plugin) return false
+          if (pluginDebounced) {
+            const query = pluginDebounced.toLowerCase()
+            const haystack = [
+              plugin.title, plugin.name, plugin.spec, plugin.description, plugin.detail,
+              plugin.categoryName, plugin.author,
+            ].filter((text) => typeof text === 'string' && text !== '').join('\n').toLowerCase()
+            if (!haystack.includes(query)) return false
+          }
+          if (pluginCategoryId && plugin.categoryId !== pluginCategoryId) return false
+          return true
+        }
+        const installedPluginEntries = pluginInstalledOnly && pluginInstalledReady
+          ? pluginInstalledList
+            .map((installed) => catalogPluginFor(installed) || localPluginFromInstalled(installed))
+            .filter(pluginMatchesFilter)
+          : []
+        const pluginMineEntries = pluginMineOn ? pluginListing.items.filter(pluginMatchesFilter) : []
+        const visiblePlugins = pluginInstalledOnly ? installedPluginEntries : pluginMine ? pluginMineEntries : pluginListing.items
+        const pluginCards = (items, busy) => h('ul', { className: 'dsh-skillpie-cards', 'aria-busy': busy ? 'true' : 'false' },
+          items.map((plugin) => h(PluginCard, {
+            key: plugin.id,
+            plugin,
+            installed: isPluginInstalled(plugin),
+            updateVersion: pluginUpdateVersion(plugin),
+            installing: pluginBusy.includes(plugin.id),
+            updating: pluginBusy.includes(plugin.id),
+            onOpen: setPluginTarget,
+            onInstall: installPlugin,
+            onUpdate: updatePlugin,
+          })))
 
         let content
-        if (listing.status === 'loading' || listing.status === 'idle') content = h(State, { title: T('loading') }, SPINNER)
-        else if (listing.status === 'error') {
-          content = h(State, { title: listing.error, hint: T('errorNetwork') },
-            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => setReloadKey((n) => n + 1) }, T('retry')))
-        } else if (mine && !me) {
-          // 开关开着但账户没了(登录失效):不按作者查,登录后接着看
-          content = h(State, { title: T('mineNeedLogin') })
-        } else if (visibleSkills.length === 0 && !hasMore) {
-          // 空列表:「我的发布」还没发过 / 条件没匹配上;无条件浏览却空了,多半是能装的都装了
-          const scoped = debounced !== '' || categoryId !== ''
-          content = h(State, {
-            title: T(mine ? 'mineEmptyTitle' : 'emptyTitle'),
-            hint: T(mine ? 'mineEmptyHint' : scoped || installedNames.length === 0 ? 'emptyHint' : 'hiddenInstalledHint'),
-          })
+        if (pluginMode) {
+          if (pluginInstalledOnly) {
+            if (!pluginInstalledReady) content = h(State, { title: T('loading') }, SPINNER)
+            else if (visiblePlugins.length === 0) {
+              const scoped = pluginDebounced !== '' || pluginCategoryId !== ''
+              content = h(State, { title: T('pluginInstalledEmpty'), hint: T(scoped ? 'pluginEmptyHint' : 'pluginInstalledEmptyHint') })
+            } else {
+              content = h('div', { className: 'dsh-skillpie-section' },
+                h('div', { className: 'dsh-skillpie-list-head' }, T('pluginInstalledCount', { n: count(visiblePlugins.length) })),
+                pluginCards(visiblePlugins, false),
+                h('div', { className: 'dsh-skillpie-list-foot' }, T('endOfList')))
+            }
+          } else if (pluginMine && !me) {
+            content = h(State, { title: T('pluginMineNeedLogin') })
+          } else if (pluginListing.status === 'loading' || pluginListing.status === 'idle') content = h(State, { title: T('loading') }, SPINNER)
+          else if (pluginListing.status === 'error') {
+            content = h(State, { title: pluginListing.error, hint: T('errorNetwork') },
+              h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => setReloadKey((n) => n + 1) }, T('retry')))
+          } else if (visiblePlugins.length === 0 && !pluginHasMore) {
+            const scoped = pluginDebounced !== '' || pluginCategoryId !== ''
+            content = pluginMine
+              ? h(State, { title: T('pluginMineEmptyTitle'), hint: T(scoped ? 'pluginEmptyHint' : 'pluginMineEmptyHint') })
+              : h(State, { title: T('pluginEmptyTitle'), hint: scoped ? T('pluginEmptyHint') : T('pluginEmptyAll') })
+          } else {
+            content = h('div', { className: 'dsh-skillpie-section' },
+              pluginLatestVisible ? null : h('div', { className: 'dsh-skillpie-list-head' }, T('pluginCount', { n: count(visiblePlugins.length) })),
+              visiblePlugins.length
+                ? pluginCards(visiblePlugins, pluginListing.status === 'more')
+                : h(State, { title: T('loading') }, SPINNER),
+              pluginHasMore
+                ? (autoPaging
+                  ? [
+                    h('div', { key: 'sentinel', ref: pluginSentinelRef, className: 'dsh-skillpie-sentinel', 'aria-hidden': 'true' }),
+                    pluginListing.status === 'more' ? h('div', { key: 'more', className: 'dsh-skillpie-list-foot' }, SPINNER, T('loading')) : null,
+                  ]
+                  : h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: pluginListing.status === 'more', onClick: pluginLoadMore }, T(pluginListing.status === 'more' ? 'loading' : 'loadMore')))
+                : h('div', { className: 'dsh-skillpie-list-foot' }, T('endOfList')))
+          }
         } else {
-          // 取回的一页全被剔掉(都是已安装)而还有下一页:先转圈,哨兵照常挂在列表末尾,进入视口就接着取
-          content = h('div', { className: 'dsh-skillpie-section' },
-            visibleSkills.length
-              ? h('ul', { className: 'dsh-skillpie-cards', 'aria-busy': listing.status === 'more' ? 'true' : 'false' },
-                visibleSkills.map((skill) => h(SkillCard, { key: skill.normalizedName, skill, view: cardView(skill), onOpen: (item) => setView({ mode: 'detail', name: item.normalizedName }), onInstall: installSkill })))
-              : h(State, { title: T('loading') }, SPINNER),
-            hasMore
-              ? (autoPaging
-                ? [
-                  h('div', { key: 'sentinel', ref: sentinelRef, className: 'dsh-skillpie-sentinel', 'aria-hidden': 'true' }),
-                  listing.status === 'more' ? h('div', { key: 'more', className: 'dsh-skillpie-list-foot' }, SPINNER, T('loading')) : null,
-                ]
-                : h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: listing.status === 'more', onClick: loadMore }, T(listing.status === 'more' ? 'loading' : 'loadMore')))
-              : h('div', { className: 'dsh-skillpie-list-foot' }, T('endOfList')))
+          if (listing.status === 'loading' || listing.status === 'idle') content = h(State, { title: T('loading') }, SPINNER)
+          else if (listing.status === 'error') {
+            content = h(State, { title: listing.error, hint: T('errorNetwork') },
+              h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', onClick: () => setReloadKey((n) => n + 1) }, T('retry')))
+          } else if (mine && !me) {
+            // 开关开着但账户没了(登录失效):不按作者查,登录后接着看
+            content = h(State, { title: T('mineNeedLogin') })
+          } else if (visibleSkills.length === 0 && !hasMore) {
+            // 空列表:「我的发布」还没发过 / 条件没匹配上;无条件浏览却空了,多半是能装的都装了
+            const scoped = debounced !== '' || categoryId !== ''
+            content = h(State, {
+              title: T(mine ? 'mineEmptyTitle' : 'emptyTitle'),
+              hint: T(mine ? 'mineEmptyHint' : scoped || installedNames.length === 0 ? 'emptyHint' : 'hiddenInstalledHint'),
+            })
+          } else {
+            // 取回的一页全被剔掉(都是已安装)而还有下一页:先转圈,哨兵照常挂在列表末尾,进入视口就接着取
+            content = h('div', { className: 'dsh-skillpie-section' },
+              visibleSkills.length
+                ? h('ul', { className: 'dsh-skillpie-cards', 'aria-busy': listing.status === 'more' ? 'true' : 'false' },
+                  visibleSkills.map((skill) => h(SkillCard, { key: skill.normalizedName, skill, view: cardView(skill), onOpen: (item) => setSkillTarget({ name: item.normalizedName }), onInstall: installSkill })))
+                : h(State, { title: T('loading') }, SPINNER),
+              hasMore
+                ? (autoPaging
+                  ? [
+                    h('div', { key: 'sentinel', ref: sentinelRef, className: 'dsh-skillpie-sentinel', 'aria-hidden': 'true' }),
+                    listing.status === 'more' ? h('div', { key: 'more', className: 'dsh-skillpie-list-foot' }, SPINNER, T('loading')) : null,
+                  ]
+                  : h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm', disabled: listing.status === 'more', onClick: loadMore }, T(listing.status === 'more' ? 'loading' : 'loadMore')))
+                : h('div', { className: 'dsh-skillpie-list-foot' }, T('endOfList')))
+          }
         }
         // 分页列表在无条件浏览时冠以「精选技能」板块标题(与「最近收录」呼应;搜索/分类等条件下不冠名)
-        body = [toolbar, categoryRow, rail,
-          ...(latestVisible ? [h('div', { key: 'featured-head', className: 'dsh-skillpie-featured-head' },
+        body = [toolbar, categoryRow, pluginMode ? pluginRail : rail,
+          ...(pluginMode && pluginLatestVisible ? [h('div', { key: 'plugin-featured-head', className: 'dsh-skillpie-featured-head' },
+            h('h3', { className: 'dsh-skillpie-section-title' }, T('featuredPluginTitle')),
+            h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('featuredPluginRefresh'), title: T('featuredPluginRefresh'), disabled: pluginListing.status === 'loading' || pluginListing.status === 'more', onClick: refresh }, ICON_REFRESH))] : []),
+          ...(!pluginMode && latestVisible ? [h('div', { key: 'featured-head', className: 'dsh-skillpie-featured-head' },
             h('h3', { className: 'dsh-skillpie-section-title' }, T('featuredTitle')),
             h('button', { type: 'button', className: 'dsh-skillpie-button dsh-skillpie-button-sm dsh-skillpie-button-icon', 'aria-label': T('featuredRefresh'), title: T('featuredRefresh'), disabled: listing.status === 'loading' || listing.status === 'more', onClick: refreshFeatured }, ICON_REFRESH))] : []),
           content]
@@ -3224,7 +4922,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           onClose: () => setPublishOpen(false),
           onPublished: () => { setReloadKey((n) => n + 1); loadInstalled() },
           onNeedLogin: () => { setPublishOpen(false); setMe(null); startPair({ type: 'publish' }) },
-          onOpenDetail: (name) => { if (name) setView({ mode: 'detail', name }) },
+          onOpenDetail: (name) => { if (name) setSkillTarget({ name }) },
         })
 
         : null
@@ -3256,6 +4954,47 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
           onOpenPay: (mode, tier) => { setUnlockTarget(null); openPay(mode, tier || null, mode === 'member' ? 'unlock_member' : null) },
         })
         : null
+      const pluginDialog = pluginTarget
+        ? h(PluginDetailDialog, {
+          key: pluginTarget.id,
+          plugin: pluginTarget,
+          installed: isPluginInstalled(pluginTarget),
+          updateVersion: pluginUpdateVersion(pluginTarget),
+          installing: pluginBusy.includes(pluginTarget.id),
+          updating: pluginBusy.includes(pluginTarget.id),
+          uninstalling: pluginBusy.includes(pluginTarget.id),
+          onInstall: installPlugin,
+          onUpdate: updatePlugin,
+          onUninstall: uninstallPlugin,
+          onClose: () => setPluginTarget(null),
+        })
+        : null
+      const skillDialog = skillTarget
+        ? h(SkillDetailDialog, {
+          key: skillTarget.name,
+          detail: detail && detail.name === skillTarget.name ? detail : { name: skillTarget.name, status: 'loading', data: null, error: '' },
+          view: detail?.data ? cardView(detail.data) : { busy: false, installed: false, purchased: false },
+          onClose: () => setSkillTarget(null),
+          onInstall: installSkill,
+          onOpenSite: openSite,
+        })
+        : null
+      const fileDialog = fileTarget
+        ? h(SkillFileDialog, {
+          key: fileTarget.name,
+          fileName: fileTarget.name,
+          file,
+          onClose: () => setFileTarget(null),
+        })
+        : null
+      const pluginPublishDialog = pluginPublishOpen
+        ? h(PluginPublishDialog, {
+          categories: pluginCategories,
+          onClose: () => setPluginPublishOpen(false),
+          onPublished: () => { if (source === 'plugins') setReloadKey((n) => n + 1) },
+          onNeedLogin: () => { setPluginPublishOpen(false); setMe(null); startPair({ type: 'plugin-publish' }) },
+        })
+        : null
 
       // 页面 = 页头(标题 + 账户区)+ 滚动体;弹窗挂在页面根上(不随滚动裁切)。
       // 市场视图:工具条 → 分类行 → 流程/提示条 → 最新发布 → 列表;其余视图自带头部行,提示条放在内容后面。
@@ -3283,7 +5022,7 @@ body[data-ds-dark-theme] .dsh-skillpie-menu{--dsw-elevation-stroke-color:var(--d
             inner.fill
               ? h('div', { className: 'dsh-skillpie-scroll' }, ...inner.scroll)
               : inner.scroll,
-            publishDialog, payDialog, unlockDialog)))
+            publishDialog, payDialog, unlockDialog, pluginDialog, skillDialog, fileDialog, pluginPublishDialog)))
     }
 
     return {

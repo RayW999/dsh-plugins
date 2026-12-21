@@ -240,6 +240,31 @@ test('list: 「我的发布」把作者交给站点(ownerUserId);exclude 取回�
   assert.equal(calls.length, 2)
   assert.deepEqual(names(result), ['grill', 'nacos', 'redis'], '免费筛选与剔除一起算')
 })
+test('plugins: 精选/非精选都透传,作者与头像按新字段回退', async () => {
+  const { fetchImpl, calls } = fakeUpstream({
+    'GET /api/plugins': jsonResponse(200, {
+      plugins: [
+        { id: 'p1', name: 'dsh-a', title: 'A', isFeatured: true, author: '站点作者', ownerDisplayName: '账号名', ownerAvatarUrl: '/uploads/avatars/a.png', icon: '/uploads/plugins/a.svg' },
+        { id: 'p2', name: 'dsh-b', title: 'B', isFeatured: false, ownerDisplayName: '账号作者', owner: { displayName: '关联作者', avatarUrl: 'https://cdn.skillpie.cn/b.png' } },
+        { id: 'p3', name: 'dsh-c', title: 'C' },
+      ],
+      hasNextPage: false,
+    }),
+  })
+  const market = createMarket({ fetchImpl, skillRoot: join(tmpdir(), 'dsh-skillpie-test-none'), baseUrl: 'https://skillpie.cn/' })
+  const result = await market.plugins({ limit: 24 })
+  assert.equal(calls[0].search.get('limit'), '24')
+  assert.equal(result.plugins.length, 3)
+  const [first, second, third] = result.plugins
+  assert.equal(first.isFeatured, true)
+  assert.equal(first.author, '站点作者')
+  assert.equal(first.ownerAvatarUrl, 'https://skillpie.cn/uploads/avatars/a.png', '站内相对头像补全成绝对地址')
+  assert.equal(first.icon, 'https://skillpie.cn/uploads/plugins/a.svg')
+  assert.equal(second.isFeatured, false, '非精选插件原样透传')
+  assert.equal(second.author, '账号作者', '作者为空时回退账号名')
+  assert.equal(second.ownerAvatarUrl, 'https://cdn.skillpie.cn/b.png', 'ownerAvatarUrl 缺失时回退关联 owner')
+  assert.equal(third.isFeatured, true, '旧版站点接口缺字段时按精选处理')
+})
 test('detail: 付费未安装不下发正文,免费或已安装给全文', async () => {
   const paidRow = { ...SKILL_ROW, isFree: false, price: 299, skillMd: '# 付费全文', usageInstructions: '用法', version: { versionNo: 3, description: 'v3', author: 'a', packageSize: 2048, createdAt: '2026-12-01T00:00:00.000Z' } }
   const freeRow = { ...SKILL_ROW, skillMd: '# Grill', usageInstructions: '用法2' }

@@ -24,7 +24,11 @@
  *   { action: 'order-cancel', orderNo }                        → { ok, cancelled }
  *   { action: 'open-url', url }                                → { ok, url }(只放行站点地址;支付页兜底)
  *   { action: 'skill-file', name }                             → { ok, text }
- *   { action: 'open-external', kind: 'skill'|'site', name }    → { ok, url }
+ *   { action: 'open-external', kind: 'skill'|'site'|'plugin', name } → { ok, url }
+ *   { action: 'plugin-installed' }                             → { ok, plugins }
+ *   { action: 'plugin-install', id }                           → { ok, result }
+ *   { action: 'plugin-update', id }                            → { ok, result }
+ *   { action: 'plugin-uninstall', id }                         → { ok, result }
  *   { action: 'publish-inspect', name }                        → { ok, result: { skill, existing } }
  *   { action: 'publish', name, displayName, categoryId, description, usageInstructions } → { ok, result }
  *
@@ -45,7 +49,7 @@ import { startTelemetry } from './telemetry.js'
 export const ROUTE = '/dsh-skillpie/api'
 export const SERVICE = 'dsh-skillpie'
 export const VISITOR_HEADER = 'x-dsh-remote-relay-visitor'
-const MAX_BODY = 64 * 1024
+const MAX_BODY = 512 * 1024
 const OPEN_TIMEOUT_MS = 10_000
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const MAX_EXCLUDE = 500 // list 里最多剔掉多少个已安装技能名
@@ -140,6 +144,38 @@ function requireOwnerId(value) {
   return id
 }
 
+/** npm 包名(站点插件收录规则:2~214 位,不允许 @scope)。 */
+function requirePluginPackageName(value) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  if (name.length < 2 || name.length > 214 || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) {
+    throw new SkillpieError('插件包名不合法(仅支持 npm 包名,不能带 @scope)', 'BAD_REQUEST')
+  }
+  return name
+}
+
+/** 可选文本字段:缺失返回 undefined,超长/类型不对直接报错。 */
+function readOptionalText(value, field, { max = 1000 } = {}) {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string' || value.length > max) {
+    throw new SkillpieError(`参数 ${field} 不合法`, 'BAD_REQUEST')
+  }
+  return value
+}
+
+/** 可选的字符串数组(标签 / 截图)。 */
+function readOptionalList(value, field, { maxItems, maxItem }) {
+  if (value === undefined || value === null) return undefined
+  if (!Array.isArray(value) || value.length > maxItems) {
+    throw new SkillpieError(`参数 ${field} 不合法`, 'BAD_REQUEST')
+  }
+  return value.map((item) => {
+    if (typeof item !== 'string' || item.length > maxItem) {
+      throw new SkillpieError(`参数 ${field} 不合法`, 'BAD_REQUEST')
+    }
+    return item.trim()
+  })
+}
+
 /** 列表里要剔掉的技能名(已安装的):字符串数组;不合规范的名字直接丢掉(本地目录名不一定合规,只为隐藏,不值得让列表失败)。 */
 function readExclude(value) {
   if (value === undefined || value === null) return []
@@ -154,6 +190,7 @@ function readExclude(value) {
 export function siteUrl(baseUrl, kind, name) {
   const base = trimBaseUrl(baseUrl)
   if (kind === 'site' || kind === 'member' || kind === 'points') return `${base}/`
+  if (kind === 'plugin') return `${base}/profile/plugins`
   if (kind === 'skill') return `${base}/skills?skill=${encodeURIComponent(requireName(name))}`
   throw new SkillpieError('未知的外部地址类型', 'BAD_REQUEST')
 }
@@ -180,7 +217,7 @@ export function createOpenExternal({ platform = process.platform, run = execFile
 }
 
 export async function dispatch(deps, body) {
-  const { auth, market, publisher, openExternal, baseUrl, notifySkillsChanged } = deps
+  const { auth, market, publisher, openExternal, baseUrl, notifySkillsChanged, getPluginManager } = deps
   const action = typeof body?.action === 'string' ? body.action : ''
   switch (action) {
     case 'ping':
@@ -223,6 +260,268 @@ export async function dispatch(deps, body) {
       }
     case 'categories':
       return { ok: true, categories: await market.categories() }
+    case 'plugins':
+      return {
+        ok: true,
+        ...(await market.plugins({
+          query: body.query,
+          categoryId: body.categoryId,
+          sort: body.sort,
+          cursor: body.cursor,
+          limit: body.limit,
+        })),
+      }
+    case 'plugin-mine':
+      return { ok: true, plugins: await market.myPlugins() }
+    case 'plugin-categories':
+      return { ok: true, categories: await market.pluginCategories() }
+    case 'plugin-detail':
+      return { ok: true, detail: await market.pluginDetail(requireText(body.id, 'id', { max: 128 })) }
+    case 'plugin-open': {
+      const plugin = await market.pluginDetail(requireText(body.id, 'id', { max: 128 }))
+      if (!plugin.homepage) throw new SkillpieError('这个插件没有配置主页', 'BAD_REQUEST')
+      await openExternal(plugin.homepage)
+      return { ok: true, url: plugin.homepage }
+    }
+    case 'plugin-installed': {
+      const manager = getPluginManager?.()
+      if (!manager || typeof manager.listBundles !== 'function') {
+        throw new SkillpieError('当前环境不支持插件管理', 'PLUGIN_MANAGER_UNAVAILABLE')
+      }
+      const localized = (value) => {
+        if (typeof value === 'string') return value
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+        const texts = {}
+        for (const [locale, text] of Object.entries(value)) {
+          if (typeof text === 'string' && text.trim()) texts[locale] = text
+        }
+        return Object.keys(texts).length ? texts : ''
+      }
+      const bundles = await manager.listBundles()
+      const installed = (Array.isArray(bundles) ? bundles : [])
+        .filter((bundle) => bundle && bundle.installed === true && typeof bundle.name === 'string')
+        .map((bundle) => {
+          const meta = bundle.meta && typeof bundle.meta === 'object' ? bundle.meta : {}
+          return {
+            name: bundle.name,
+            spec: typeof bundle.installTarget?.spec === 'string' && bundle.installTarget.spec
+              ? bundle.installTarget.spec
+              : bundle.name,
+            version: typeof bundle.version === 'string' ? bundle.version : '',
+            enabled: bundle.enabled === true,
+            updatable: bundle.updatable === true,
+            removable: bundle.removable === true,
+            official: bundle.official === true,
+            description: typeof bundle.description === 'string' ? bundle.description : '',
+            meta: {
+              title: localized(meta.title),
+              description: localized(meta.description),
+              icon: typeof meta.icon === 'string' ? meta.icon : '',
+            },
+          }
+        })
+      return { ok: true, plugins: installed }
+    }
+    case 'plugin-install': {
+      const manager = getPluginManager?.()
+      if (!manager || typeof manager.installBundle !== 'function') {
+        throw new SkillpieError('当前环境不支持插件管理', 'PLUGIN_MANAGER_UNAVAILABLE')
+      }
+      const detail = await market.pluginDetail(requireText(body.id, 'id', { max: 128 }))
+      const spec = typeof detail?.spec === 'string' && detail.spec.trim()
+        ? detail.spec.trim()
+        : (typeof detail?.name === 'string' ? detail.name.trim() : '')
+      if (!spec) throw new SkillpieError('插件缺少安装包名', 'BAD_REQUEST')
+      // 已装过的包不再走 installBundle(热重载模式下它会以 already-installed 拒绝),直接回报现状。
+      const bundles = typeof manager.listBundles === 'function' ? await manager.listBundles() : []
+      const existing = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle
+        && bundle.installed === true
+        && (bundle.name === spec || bundle.name === detail?.name))
+      if (existing) {
+        return {
+          ok: true,
+          result: {
+            changed: false,
+            application: 'applied',
+            stage: 'install',
+            target: spec,
+            bundle: existing.name,
+            version: typeof existing.version === 'string' ? existing.version : null,
+            enabled: existing.enabled === true,
+            alreadyInstalled: true,
+          },
+        }
+      }
+      const raw = await manager.installBundle(spec, { enabled: true })
+      const result = {
+        changed: raw?.changed === true,
+        application: typeof raw?.application === 'string' ? raw.application : 'failed',
+        stage: typeof raw?.stage === 'string' ? raw.stage : 'install',
+        target: typeof raw?.target === 'string' ? raw.target : spec,
+        bundle: typeof raw?.bundle === 'string' ? raw.bundle : null,
+        version: typeof raw?.version === 'string' ? raw.version : null,
+        enabled: raw?.enabled === true,
+      }
+      if (raw?.restartReason) result.restartReason = String(raw.restartReason)
+      if (raw?.error) {
+        result.error = {
+          code: typeof raw.error.code === 'string' ? raw.error.code : 'INSTALL_FAILED',
+          message: typeof raw.error.message === 'string' ? raw.error.message : String(raw.error.message ?? ''),
+        }
+      }
+      if (Array.isArray(raw?.pendingBuilds) && raw.pendingBuilds.length) result.pendingBuilds = raw.pendingBuilds.map(String)
+      return { ok: true, result }
+    }
+    case 'plugin-update': {
+      const manager = getPluginManager?.()
+      if (!manager || typeof manager.updateBundle !== 'function') {
+        throw new SkillpieError('当前环境不支持插件更新', 'PLUGIN_MANAGER_UNAVAILABLE')
+      }
+      const detail = await market.pluginDetail(requireText(body.id, 'id', { max: 128 }))
+      const spec = typeof detail?.spec === 'string' && detail.spec.trim()
+        ? detail.spec.trim()
+        : (typeof detail?.name === 'string' ? detail.name.trim() : '')
+      const targetVersion = typeof detail?.version === 'string' ? detail.version.trim() : ''
+      if (!spec) throw new SkillpieError('插件缺少安装包名', 'BAD_REQUEST')
+      if (!targetVersion) throw new SkillpieError('插件缺少版本信息', 'BAD_REQUEST')
+      const bundles = typeof manager.listBundles === 'function' ? await manager.listBundles() : []
+      const existing = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle
+        && bundle.installed === true
+        && (bundle.name === spec || bundle.name === detail?.name))
+      if (!existing) throw new SkillpieError('该插件尚未安装', 'BAD_REQUEST')
+      if (existing.updatable !== true) {
+        throw new SkillpieError('该插件不是通过 npm 安装的，暂不支持在线更新', 'PLUGIN_NOT_UPDATABLE')
+      }
+      const raw = await manager.updateBundle(existing.name, targetVersion)
+      const change = raw?.result || {}
+      const succeeded = change.application === 'applied' || change.application === 'restart-required'
+      const result = {
+        changed: change.changed === true,
+        application: typeof change.application === 'string' ? change.application : 'failed',
+        stage: typeof change.stage === 'string' ? change.stage : 'install',
+        target: typeof change.target === 'string' ? change.target : `${existing.name}@${targetVersion}`,
+        bundle: typeof change.bundle === 'string' ? change.bundle : existing.name,
+        version: typeof change.version === 'string'
+          ? change.version
+          : (succeeded ? targetVersion : (typeof existing.version === 'string' ? existing.version : null)),
+        enabled: change.enabled === true,
+        from: typeof raw?.from === 'string' ? raw.from : (typeof existing.version === 'string' ? existing.version : ''),
+        to: typeof raw?.to === 'string' ? raw.to : targetVersion,
+        step: typeof raw?.step === 'string' ? raw.step : 'install',
+      }
+      if (change.restartReason) result.restartReason = String(change.restartReason)
+      if (change.error) {
+        result.error = {
+          code: typeof change.error.code === 'string' ? change.error.code : 'UPDATE_FAILED',
+          message: typeof change.error.message === 'string'
+            ? change.error.message
+            : typeof change.error.diagnostic === 'string' ? change.error.diagnostic : String(change.error.message ?? change.error.diagnostic ?? ''),
+        }
+      }
+      if (Array.isArray(change.pendingBuilds) && change.pendingBuilds.length) result.pendingBuilds = change.pendingBuilds.map(String)
+      if (raw?.restore) {
+        const restore = raw.restore
+        result.restore = {
+          changed: restore.changed === true,
+          application: typeof restore.application === 'string' ? restore.application : 'failed',
+          stage: typeof restore.stage === 'string' ? restore.stage : 'install',
+          target: typeof restore.target === 'string' ? restore.target : existing.name,
+          bundle: typeof restore.bundle === 'string' ? restore.bundle : existing.name,
+          version: typeof restore.version === 'string' ? restore.version : null,
+          enabled: restore.enabled === true,
+        }
+        if (restore.error) {
+          result.restore.error = {
+            code: typeof restore.error.code === 'string' ? restore.error.code : 'RESTORE_FAILED',
+            message: typeof restore.error.message === 'string' ? restore.error.message : String(restore.error.message ?? restore.error.diagnostic ?? ''),
+          }
+        }
+      }
+      return { ok: true, result }
+    }
+    case 'plugin-uninstall': {
+      const manager = getPluginManager?.()
+      if (!manager || typeof manager.removeBundle !== 'function') {
+        throw new SkillpieError('当前环境不支持插件管理', 'PLUGIN_MANAGER_UNAVAILABLE')
+      }
+      // 站点里不一定有本机装的插件:能拿包名就直接按包名卸载,没有再回落到站点详情。
+      let spec = typeof body.spec === 'string' && body.spec.trim()
+        ? body.spec.trim()
+        : (typeof body.name === 'string' && body.name.trim() ? body.name.trim() : '')
+      let pluginName = typeof body.name === 'string' && body.name.trim() ? body.name.trim() : spec
+      if (!spec) {
+        const detail = await market.pluginDetail(requireText(body.id, 'id', { max: 128 }))
+        spec = typeof detail?.spec === 'string' && detail.spec.trim()
+          ? detail.spec.trim()
+          : (typeof detail?.name === 'string' ? detail.name.trim() : '')
+        pluginName = typeof detail?.name === 'string' ? detail.name.trim() : ''
+        if (!spec) throw new SkillpieError('插件缺少安装包名', 'BAD_REQUEST')
+      }
+      const bundles = typeof manager.listBundles === 'function' ? await manager.listBundles() : []
+      const existing = (Array.isArray(bundles) ? bundles : []).find((bundle) => bundle
+        && bundle.installed === true
+        && (bundle.name === spec || (pluginName && bundle.name === pluginName)))
+      if (!existing) {
+        return {
+          ok: true,
+          result: {
+            changed: false,
+            application: 'applied',
+            stage: 'remove',
+            target: spec,
+            bundle: null,
+            version: null,
+            enabled: false,
+            alreadyUninstalled: true,
+          },
+        }
+      }
+      const raw = await manager.removeBundle(existing.name)
+      const result = {
+        changed: raw?.changed === true,
+        application: typeof raw?.application === 'string' ? raw.application : 'failed',
+        stage: typeof raw?.stage === 'string' ? raw.stage : 'remove',
+        target: typeof raw?.target === 'string' ? raw.target : existing.name,
+        bundle: typeof raw?.bundle === 'string' ? raw.bundle : existing.name,
+        version: typeof raw?.version === 'string' ? raw.version : (typeof existing.version === 'string' ? existing.version : null),
+        enabled: raw?.enabled === true,
+      }
+      if (raw?.restartReason) result.restartReason = String(raw.restartReason)
+      if (raw?.error) {
+        result.error = {
+          code: typeof raw.error.code === 'string' ? raw.error.code : 'UNINSTALL_FAILED',
+          message: typeof raw.error.message === 'string' ? raw.error.message : String(raw.error.message ?? ''),
+        }
+      }
+      if (Array.isArray(raw?.pendingBuilds) && raw.pendingBuilds.length) result.pendingBuilds = raw.pendingBuilds.map(String)
+      return { ok: true, result }
+    }
+    case 'plugin-publish': {
+      const input = {
+        name: requirePluginPackageName(body.name),
+        title: String(readOptionalText(body.title, 'title', { max: 100 }) ?? '').trim(),
+      }
+      if (!input.title) throw new SkillpieError('插件标题不能为空', 'BAD_REQUEST')
+      const detail = readOptionalText(body.detail, 'detail', { max: 300 })
+      const description = readOptionalText(body.description, 'description', { max: 5000 })
+      const version = readOptionalText(body.version, 'version', { max: 50 })
+      const homepage = readOptionalText(body.homepage, 'homepage', { max: 500 })
+      const icon = readOptionalText(body.icon, 'icon', { max: 1000 })
+      const readme = readOptionalText(body.readme, 'readme', { max: 200_000 })
+      if (detail !== undefined) input.detail = detail.trim()
+      if (description !== undefined) input.description = description
+      if (version !== undefined) input.version = version.trim()
+      if (homepage !== undefined) input.homepage = homepage.trim()
+      if (icon !== undefined) input.icon = icon.trim()
+      if (readme !== undefined) input.readme = readme
+      const categoryId = readOptionalText(body.categoryId, 'categoryId', { max: 128 })
+      if (categoryId !== undefined && categoryId.trim()) input.categoryId = categoryId.trim()
+      const tags = readOptionalList(body.tags, 'tags', { maxItems: 8, maxItem: 30 })
+      const screenshots = readOptionalList(body.screenshots, 'screenshots', { maxItems: 5, maxItem: 2000 })
+      if (tags !== undefined) input.tags = tags.filter(Boolean)
+      if (screenshots !== undefined) input.screenshots = screenshots.filter(Boolean)
+      return { ok: true, plugin: await market.publishPlugin(input) }
+    }
     case 'detail':
       return { ok: true, detail: await market.detail(requireName(body.name)) }
     case 'installed':
@@ -374,6 +673,7 @@ export default {
     const market = createMarket({ skillRoot, baseUrl, getToken: () => auth.token() })
     const publisher = createPublisher({ skillRoot, baseUrl, getToken: () => auth.token() })
     const deps = { auth, market, publisher, openExternal: createOpenExternal(), baseUrl,
+      getPluginManager: () => ctx.get('pluginManager'),
       // 装完/卸完技能广播 plugin-manager/changed:宿主 ui-skill 的斜杠目录按会话缓存,
       // 只有插件变动/预设切换/连接重置才失效;借这条已白名单的广播让当前会话当场重取,
       // 不用新开会话(广播沿 cordis 事件冒泡到宿主根上下文,由 api-remotes 转发给客户端)。
