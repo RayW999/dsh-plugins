@@ -263,6 +263,31 @@ export function shareMountKeyOf(share) {
   return `dsh-vibeboard:share:${share.id}`
 }
 
+/** 公网链接最后一段（看板名）的最大长度：与公网网关给挂载名用的规则一致。 */
+export const MAX_SHARE_SLUG_LENGTH = 64
+
+/**
+ * 把用户填的链接名称洗成 URL 里能用的样子：空白与符号换成 `-`，中文等非 ASCII 原样保留，
+ * 连续 `-` 折叠、去首尾 `-`，最多 64 个码点。与公网网关给挂载名用的清洗口径一致（网关还会按同一口径再洗一遍）。
+ */
+export function shareSlugOf(input) {
+  const text = typeof input === 'string' ? input.normalize('NFC').trim() : ''
+  let out = ''
+  for (const ch of text) out += /[A-Za-z0-9._~-]/.test(ch) || ch.codePointAt(0) > 0x7e ? ch : '-'
+  return [...out.replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '')]
+    .slice(0, MAX_SHARE_SLUG_LENGTH)
+    .join('')
+    .replace(/^-+|-+$/g, '')
+}
+
+/** 这些链接名称会和中转站自己的路径撞车，不能用（与公网网关的保留名一致）。 */
+export function isReservedShareSlug(slug) {
+  return typeof slug === 'string' && slug !== '' && (
+    slug === 'api' || slug === 'assets' || slug === 'favicon.ico' || slug === 'robots.txt' ||
+    slug.startsWith('dsh-remote') || slug.startsWith('.') || slug.startsWith('_')
+  )
+}
+
 /**
  * 取数限频（按分享）：同一组参数在冷却窗内回上次结果、并发只跑一次；
  * 每个分享在时间窗内最多触发 SHARE_RUN_BUDGET 次取数，参数怎么变都算。
@@ -599,12 +624,14 @@ export function createShareHandler({ service, open }) {
 
 /** 网关返回的挂载信息里，属主视图用得到的字段。 */
 function mountView(info) {
-  if (!info || typeof info !== 'object') return { state: 'unknown', url: '', localUrl: '', reason: '' }
+  if (!info || typeof info !== 'object') return { state: 'unknown', url: '', localUrl: '', reason: '', slug: '', label: '' }
   return {
     state: typeof info.state === 'string' ? info.state : 'unknown',
     url: typeof info.url === 'string' ? info.url : '',
     localUrl: typeof info.localUrl === 'string' ? info.localUrl : '',
     reason: typeof info.reason === 'string' ? info.reason : '',
+    slug: typeof info.slug === 'string' ? info.slug : '',
+    label: typeof info.label === 'string' ? info.label : '',
   }
 }
 
@@ -613,12 +640,48 @@ function mountView(info) {
  * 每次属主视图都会调一遍——网关重启、重连后挂载表是空的，靠这里补回来。
  */
 export async function ensureShareMount(share, gateway) {
-  if (!gateway || typeof gateway.mount !== 'function') return { state: 'none', url: '', localUrl: '', reason: '' }
+  if (!gateway || typeof gateway.mount !== 'function') return { state: 'none', url: '', localUrl: '', reason: '', slug: '', label: '' }
   try {
     return mountView(await gateway.mount({ key: shareMountKeyOf(share), prefix: sharePrefixOf(share), label: share.name }))
   } catch (error) {
-    return { state: 'error', url: '', localUrl: '', reason: messageOf(error) }
+    return { state: 'error', url: '', localUrl: '', reason: messageOf(error), slug: '', label: '' }
   }
+}
+
+/**
+ * 改一条公网链接的名称（`/<远程码>/<链接名称>/` 的最后一段）。
+ * 先查重——同一个公网网关里所有挂载的链接名称不能重名（包括别的插件挂出去的页面）；
+ * 再带上显式名称挂一次，网关会把它固定住（之后看板改名不再改这段）。不合法、重名、网关太旧都抛错，错误文案直接给属主看。
+ */
+export async function renameShareMount(share, gateway, input) {
+  const slug = shareSlugOf(input)
+  if (slug === '') throw new Error('链接名称不能为空，换一个名字再试 / link name is empty')
+  if (isReservedShareSlug(slug)) throw new Error(`「${slug}」是保留名，换一个链接名称 / link name is reserved`)
+  if (!gateway || typeof gateway.mount !== 'function') throw new Error('没有可用的公网网关，改不了公网链接 / no public gateway')
+  const key = shareMountKeyOf(share)
+  if (typeof gateway.list === 'function') {
+    const mounts = await gateway.list()
+    const clash = Array.isArray(mounts) ? mounts.find((item) => item && item.key !== key && item.slug === slug) : null
+    if (clash) throw new Error(`链接名称「${slug}」已被其它页面占用，换一个 / link name already taken`)
+  }
+  const previous = typeof gateway.status === 'function' ? await gateway.status(key) : undefined
+  const raw = await gateway.mount({ key, prefix: sharePrefixOf(share), label: share.name, slug })
+  if (!raw || typeof raw.slug !== 'string') {
+    // 旧版网关不认识显式链接名称：这次 mount 没改到东西，直接说明要升级
+    throw new Error('公网网关版本过旧，不支持修改链接名称，请升级 dsh-remote-relay / relay is too old to rename links')
+  }
+  const mounted = mountView(raw)
+  if (mounted.slug !== slug) {
+    // 网关给的名字被改成了带 -2 之类的：查重之后被别人抢先了（或旧网关不查重），把原来的名字挂回去
+    try {
+      if (previous && previous.slug) await gateway.mount({ key, prefix: sharePrefixOf(share), label: previous.label || share.name, slug: previous.slug })
+      else if (typeof gateway.unmount === 'function') await gateway.unmount(key)
+    } catch {
+      // 挂不回去也只能把冲突告诉用户，别把原始报错盖掉
+    }
+    throw new Error(`链接名称「${slug}」已被占用（网关给出的名字是「${mounted.slug || '空'}」），换一个 / link name already taken`)
+  }
+  return mounted
 }
 
 /**

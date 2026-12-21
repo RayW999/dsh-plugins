@@ -57,6 +57,7 @@ import {
   ensureShareMount,
   publicErrors,
   releaseShareMount,
+  renameShareMount,
   settleShareMount,
   sharePathOf,
 } from './share.js'
@@ -674,6 +675,8 @@ async function shareView(service, share, { settle = false } = {}) {
     name: share.name,
     path,
     url: mount.url,
+    slug: mount.slug,
+    urlBase: shareUrlBase(mount.url, mount.slug),
     localUrl: mount.localUrl || (origin ? origin + path : path),
     state: mount.state,
     reason: mount.reason,
@@ -682,6 +685,15 @@ async function shareView(service, share, { settle = false } = {}) {
     lastAccessAt: share.lastAccessAt,
     hits: share.hits,
   }
+}
+
+/** 公网地址里链接名称之前的部分（`https://host/<远程码>/`）：编辑链接名称时显示在输入框前面。 */
+function shareUrlBase(url, slug) {
+  if (!url || !slug) return ''
+  for (const suffix of [`/${slug}/`, `/${encodeURIComponent(slug)}/`]) {
+    if (url.endsWith(suffix)) return url.slice(0, url.length - suffix.length + 1)
+  }
+  return ''
 }
 
 async function shareViews(service) {
@@ -1009,6 +1021,18 @@ const ACTIONS = {
 
   async 'share-list'(service) {
     return { shares: await shareViews(service) }
+  },
+
+  /**
+   * 改公网链接的最后一段名称（`/<远程码>/<链接名称>/`）：重名、保留名、空名都拒绝；
+   * 改完由公网网关固定住，看板改名不再影响它。
+   */
+  async 'share-rename'(service, body) {
+    const shares = await service.shares()
+    const share = shares.get(typeof body.id === 'string' ? body.id : '')
+    if (!share) throw new Error('分享不存在 / share not found')
+    await renameShareMount(share, service.gateway(), body.slug)
+    return { share: await shareView(service, share, { settle: true }) }
   },
 
   async 'share-revoke'(service, body) {
@@ -1383,15 +1407,16 @@ export function buildToolDefinitions(service, { cwdOf } = {}) {
     {
       name: 'vibeboard_share',
       description:
-        '管理看板的公网链接：拿到链接的人只能看这一张看板，看不到会话与别的数据。可以开链接、撤销链接、列出已有链接。新开的链接先用默认浅色配色，用户可在看板「设置」里同步成自己的主题。',
+        '管理看板的公网链接：拿到链接的人只能看这一张看板，看不到会话与别的数据。可以开链接、撤销链接、改链接名称（地址的最后一段，重名会被拒绝）、列出已有链接。新开的链接先用默认浅色配色，用户可在看板「设置」里同步成自己的主题。',
       parameters: {
         id: { type: 'string', description: '看板 id（vibeboard_list 返回的 vibeboard.id）；开链接时必填' },
-        action: { type: 'string', enum: ['open', 'close', 'list'], description: 'open（默认）开链接；close 撤销该看板的链接；list 列出已有链接' },
+        action: { type: 'string', enum: ['open', 'close', 'list', 'rename'], description: 'open（默认）开链接；close 撤销该看板的链接；list 列出已有链接；rename 改链接名称（需要同时给 slug）' },
+        slug: { type: 'string', description: '新的链接名称（rename 时必填）：地址最后一段，中文、字母、数字、- _ . ~ 可用，空白与其它符号会换成 -；不能和同一宿主上别的公网链接重名' },
       },
       output: toolOutput({ share: ANY_OBJECT, shares: { type: 'array', items: ANY_OBJECT }, error: { type: 'string' } }),
       async execute(args, exec) {
-        const action = args.action === 'close' || args.action === 'list' ? args.action : 'open'
-        const label = action === 'close' ? '撤销公网链接' : action === 'list' ? '读取公网链接' : '开启公网链接'
+        const action = args.action === 'close' || args.action === 'list' || args.action === 'rename' ? args.action : 'open'
+        const label = action === 'close' ? '撤销公网链接' : action === 'list' ? '读取公网链接' : action === 'rename' ? '修改公网链接名称' : '开启公网链接'
         try {
           const { shares } = await call('share-list', {}, exec)
           if (action === 'list') {
@@ -1400,6 +1425,14 @@ export function buildToolDefinitions(service, { cwdOf } = {}) {
               summary: lines.length > 0 ? `已有 ${lines.length} 条公网链接：${lines.join('；')}` : '还没有公网链接。',
               shares,
             }
+          }
+          if (action === 'rename') {
+            const share = shares.find((item) => item.vibeboardId === args.id)
+            if (!share) throw new Error('这个看板还没有公网链接 / no share link for this vibeboard')
+            if (typeof args.slug !== 'string' || args.slug.trim() === '') throw new Error('需要新的链接名称 / a new link name is required')
+            const { share: renamed } = await call('share-rename', { id: share.id, slug: args.slug }, exec)
+            const link = renamed.url || renamed.localUrl
+            return { summary: `已把「${renamed.name}」的公网链接名称改成「${renamed.slug}」：${link}`, share: renamed }
           }
           if (action === 'close') {
             const share = shares.find((item) => item.vibeboardId === args.id)

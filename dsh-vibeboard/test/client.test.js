@@ -2205,6 +2205,95 @@ test('看板设置「公网链接」：开启时带上当前主题，展示公�
   assert.ok(button('publicLinkEnable'), 'back to the enable button after revoking')
 })
 
+test('看板设置「公网链接」：编辑链接名称——预填当前名称、地址前缀可见；空名不能保存；保存发 share-rename 后收起；失败留在编辑态并显示原因；取消与 Enter', async (t) => {
+  const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWx'
+  const BASE = 'https://relay.example/12345678/'
+  const PUBLIC = { id: 'sh1', vibeboardId: 's1', token: TOKEN, name: '销售看板', slug: '销售看板', urlBase: BASE, path: `/dsh-vibeboard/share/${TOKEN}/`, url: BASE + encodeURIComponent('销售看板') + '/', localUrl: `http://127.0.0.1:65016/dsh-vibeboard/share/${TOKEN}/`, state: 'online', reason: '', hasTheme: true, createdAt: NOW, lastAccessAt: NOW, hits: 12 }
+  let shares = [PUBLIC]
+  const actions = []
+  const plain = (value) => JSON.parse(JSON.stringify(value))
+  const harness = setup(t, {
+    theme: { '--dsw-alias-bg-base': '#f5f6fa' },
+    respond: (body) => {
+      if (body.action === 'overview') return { ...OVERVIEW, shares }
+      if (body.action === 'vibeboard-open') return { ...OPENED, srcdoc: null }
+      if (body.action === 'share-rename') {
+        actions.push(body)
+        const slug = String(body.slug || '').trim().replace(/\s+/g, '-')
+        if (slug === '已被占用') return { ok: false, error: '该名称已被其它页面占用' }
+        const next = { ...PUBLIC, slug, url: BASE + encodeURIComponent(slug) + '/' }
+        shares = [next]
+        return { ok: true, share: next }
+      }
+      return { ok: true }
+    },
+  })
+  const page = harness.registration('main').component
+  const render = () => mount(harness.renderer, page)
+  const settle = async () => { render(); await flush(); render(); await flush() }
+  const button = (label) => byClass(render(), 'dsc-btn').find((node) => text(node) === label)
+  const slugInput = () => flatten(render()).find((node) => node.type === 'input' && node.props['aria-label'] === 'publicLinkSlugLabel')
+  render()
+  await settle()
+  byClass(render(), 'dsc-card')[0].props.onClick()
+  await settle()
+  flatten(render()).find((node) => node.type === 'button' && node.props['aria-label'] === 'settings').props.onClick()
+  await settle()
+
+  // 编辑：预填当前名称，前面露出地址前缀，说明里写着规则
+  button('publicLinkRename').props.onClick()
+  await settle()
+  assert.equal(slugInput().props.value, '销售看板', '预填当前链接名称')
+  assert.ok(text(render()).includes(BASE), '地址前缀可见')
+  assert.ok(text(render()).includes('publicLinkSlugHint'), '规则说明可见')
+  assert.equal(button('save').props.disabled, false)
+
+  // 全是空白：保存按钮不可点，也不会发请求
+  slugInput().props.onChange({ target: { value: '   ' } })
+  await settle()
+  assert.equal(button('save').props.disabled, true, '空白名称不能保存')
+  assert.equal(actions.length, 0, '还没发过任何改名请求')
+
+  // 保存：发 share-rename，成功收起输入行并展示新地址
+  slugInput().props.onChange({ target: { value: 'TokenBank 运营洞察' } })
+  await settle()
+  button('save').props.onClick()
+  await settle()
+  assert.deepEqual(plain(actions.at(-1)), { action: 'share-rename', id: 'sh1', slug: 'TokenBank 运营洞察' })
+  assert.ok(text(render()).includes(BASE + encodeURIComponent('TokenBank-运营洞察') + '/'), '展示改名后的完整地址')
+  assert.equal(slugInput(), undefined, '保存后收起输入行')
+
+  // 失败（重名）：停在编辑态，把服务端原因显示在弹窗里，不改地址
+  button('publicLinkRename').props.onClick()
+  await settle()
+  assert.equal(slugInput().props.value, 'TokenBank-运营洞察', '再次编辑预填当前名称')
+  slugInput().props.onChange({ target: { value: '已被占用' } })
+  await settle()
+  button('save').props.onClick()
+  await settle()
+  assert.ok(text(render()).includes('该名称已被其它页面占用'), '失败原因可见')
+  assert.ok(slugInput(), '失败后仍停在编辑态')
+  assert.ok(text(render()).includes(BASE + encodeURIComponent('TokenBank-运营洞察') + '/'), '地址没变')
+
+  // Enter 也能保存
+  slugInput().props.onChange({ target: { value: 'a' } })
+  await settle()
+  slugInput().props.onKeyDown({ key: 'Enter', preventDefault() {} })
+  await settle()
+  assert.equal(actions.at(-1).slug, 'a')
+  assert.equal(slugInput(), undefined)
+
+  // 取消：收起输入行，不发请求
+  button('publicLinkRename').props.onClick()
+  await settle()
+  slugInput().props.onChange({ target: { value: 'zzz' } })
+  await settle()
+  button('cancel').props.onClick()
+  await settle()
+  assert.equal(slugInput(), undefined)
+  assert.equal(actions.some((body) => body.slug === 'zzz'), false)
+})
+
 test('看板设置「公网链接」：没装远程插件时只有本机地址，状态如实标注', async (t) => {
   const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWx'
   const LOCAL = { id: 'sh1', vibeboardId: 's1', token: TOKEN, name: '销售看板', path: `/dsh-vibeboard/share/${TOKEN}/`, url: '', localUrl: 'http://127.0.0.1:65016/dsh-vibeboard/share/' + TOKEN + '/', state: 'none', reason: '', hasTheme: false, createdAt: NOW, lastAccessAt: null, hits: 0 }

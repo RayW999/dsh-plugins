@@ -187,6 +187,10 @@ window.__ModuleLoader__.load({
       publicLinkLastAccess: "上次访问 {when}",
       publicLinkNoAccess: "还没有人访问过",
       publicLinkThemeHint: "分享页用开启时的明暗主题；切换主题后点「同步当前主题」更新。",
+      publicLinkRename: "编辑链接名称",
+      publicLinkSlugLabel: "链接名称",
+      publicLinkSlugPlaceholder: "地址最后一段，如 my-board",
+      publicLinkSlugHint: "链接名称就是公网地址的最后一段（/<远程码>/<链接名称>/）：中文、字母、数字和 - _ . ~ 可用，空白与其它符号会换成 -，最长 64 个字符；不能和同一宿主上别的公网链接重名。改完后这段名称固定不变，看板改名也不会再改它，旧链接随之失效。",
       publicLinkFailed: "公网链接操作失败：{error}",
       shareState_online: "公网可访问",
       shareState_offline: "等待公网通道连上中转，连上后自动上线",
@@ -355,6 +359,10 @@ window.__ModuleLoader__.load({
       publicLinkLastAccess: "Last viewed {when}",
       publicLinkNoAccess: "No views yet",
       publicLinkThemeHint: "The shared page keeps the theme captured when the link was enabled; use Sync current theme after switching.",
+      publicLinkRename: "Edit link name",
+      publicLinkSlugLabel: "Link name",
+      publicLinkSlugPlaceholder: "Last segment of the URL, e.g. my-board",
+      publicLinkSlugHint: "The link name is the last segment of the public URL (/<remote code>/<link name>/): letters, digits, Chinese and - _ . ~ are allowed; spaces and other symbols become -, up to 64 characters. It must not match another public link on this host. Once changed the name stays fixed even if the dashboard is renamed, and the old link stops working.",
       publicLinkFailed: "Public link action failed: {error}",
       shareState_online: "Live on the public link",
       shareState_offline: "Waiting for the relay link; goes live automatically",
@@ -1473,7 +1481,7 @@ window.__ModuleLoader__.load({
       var shares = overview && Array.isArray(overview.shares) ? overview.shares : [];
       var share = null;
       for (var i = 0; i < shares.length; i++) if (shares[i].vibeboardId === vibeboard.id) { share = shares[i]; break; }
-      var pair = React.useState({ busy: false, error: "", confirmRevoke: false });
+      var pair = React.useState({ busy: false, error: "", confirmRevoke: false, editing: false, slug: "" });
       var state = pair[0];
       var patch = function (partial) { pair[1](function (prev) { return Object.assign({}, prev, partial); }); };
 
@@ -1487,6 +1495,15 @@ window.__ModuleLoader__.load({
       // 开启与「同步当前主题」是同一个幂等动作：已存在则只更新主题。
       var capture = function () {
         run({ action: "share-create", id: vibeboard.id, theme: theme.theme, themeMode: theme.themeMode });
+      };
+      // 改公网链接的最后一段名称：服务端先查重再挂，成功后才退出编辑；失败把原因留在弹窗里。
+      var saveSlug = function () {
+        if (!share) return;
+        patch({ busy: true, error: "" });
+        api({ action: "share-rename", id: share.id, slug: state.slug })
+          .then(function () { return loadOverview(); })
+          .then(function () { patch({ busy: false, editing: false, slug: "" }); })
+          .catch(function (error) { patch({ busy: false, error: messageOf(error) }); });
       };
 
       if (!share) {
@@ -1518,8 +1535,32 @@ window.__ModuleLoader__.load({
           isLocal ? h("span", { style: muted }, t("publicLinkLocal") + "：") : null,
           h("code", { className: "dsc-mono", title: url, style: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, url),
           h(CopyButton, { text: url }),
-          h(Button, { size: "small", variant: "ghost", disabled: !url, onClick: function () { window.open(url, "_blank", "noopener"); } }, t("publicLinkOpen"))
+          h(Button, { size: "small", variant: "ghost", disabled: !url, onClick: function () { window.open(url, "_blank", "noopener"); } }, t("publicLinkOpen")),
+          // 只改最后一段：编辑时把地址前半截留在输入框前面，保存前看清完整地址
+          h(Button, { size: "small", variant: "ghost", disabled: state.busy, onClick: function () { patch({ editing: !state.editing, error: "", slug: share.slug || "" }); } }, t("publicLinkRename"))
         ),
+        state.editing
+          ? h("div", { style: { marginTop: 6 } },
+              h("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+                share.urlBase
+                  ? h("code", { className: "dsc-mono", title: share.urlBase, style: { flex: "0 1 auto", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, share.urlBase)
+                  : null,
+                h("div", { style: { flex: "1 1 200px", minWidth: 160 } },
+                  h(TextField, {
+                    value: state.slug,
+                    label: t("publicLinkSlugLabel"),
+                    placeholder: t("publicLinkSlugPlaceholder"),
+                    disabled: state.busy,
+                    autoFocus: true,
+                    onChange: function (value) { patch({ slug: value }); },
+                    onKeyDown: function (event) { if (event.key === "Enter") { event.preventDefault(); saveSlug(); } },
+                  })),
+                h(Button, { size: "small", disabled: state.busy || !String(state.slug || "").trim(), onClick: saveSlug }, t("save")),
+                h(Button, { size: "small", variant: "ghost", disabled: state.busy, onClick: function () { patch({ editing: false, error: "", slug: "" }); } }, t("cancel"))
+              ),
+              h("div", { style: Object.assign({}, muted, { marginTop: 4 }) }, t("publicLinkSlugHint"))
+            )
+          : null,
         h("div", { style: Object.assign({}, muted, { marginTop: 4 }) },
           t("publicLinkHits", { count: share.hits || 0 }),
           " · ",

@@ -19,7 +19,16 @@ import { dirname, join } from 'node:path'
 
 import plugin, { API_ROUTE, buildToolDefinitions, createVibeboardService, dispatch } from '../lib/index.js'
 import { PUBLIC_ERROR_TEXT } from '../lib/store.js'
-import { GATEWAY_SERVICE, SHARE_ROUTE_PREFIX, ShareStore, createShareLimiter, parseSharePath, renderShellPage } from '../lib/share.js'
+import {
+  GATEWAY_SERVICE,
+  SHARE_ROUTE_PREFIX,
+  ShareStore,
+  createShareLimiter,
+  isReservedShareSlug,
+  parseSharePath,
+  renderShellPage,
+  shareSlugOf,
+} from '../lib/share.js'
 
 // ── 替身与辅助 ────────────────────────────────────────────────────────────
 
@@ -65,17 +74,29 @@ function fakeDatasource(home, { answers = {} } = {}) {
   }
 }
 
-/** 公网网关（`publicMount` 服务）替身：记录调用，mount 幂等。 */
+/** 公网网关（`publicMount` 服务）替身：记录调用，mount 幂等；slug 规则照真网关（显式固定、重名加 -2）。 */
 function fakeGateway({ state = 'online' } = {}) {
   const mounts = new Map()
   const calls = []
+  const slugTaken = (slug, exceptKey) => slug !== '' && [...mounts.values()].some((item) => item.key !== exceptKey && item.slug === slug)
   return {
     mounts,
     calls,
+    list: () => [...mounts.values()],
+    status: (key) => mounts.get(key),
     mount(input) {
       calls.push(['mount', input])
-      const token = 'M'.repeat(24)
-      const info = { key: input.key, prefix: input.prefix, label: input.label, token, url: `https://relay.example/12345678/${encodeURIComponent(input.label || '')}/`, localUrl: `http://127.0.0.1:63000/s/${token}/`, state, reason: '' }
+      const existing = mounts.get(input.key)
+      const explicit = typeof input.slug === 'string' && input.slug.trim() !== ''
+      const pinned = explicit ? true : existing ? existing.slugPinned === true : false
+      let slug = explicit ? input.slug : pinned && existing ? existing.slug : String(input.label || '').replace(/\s+/g, '-')
+      if (slugTaken(slug, input.key)) {
+        let n = 2
+        while (slugTaken(`${slug}-${n}`, input.key)) n += 1
+        slug = `${slug}-${n}`
+      }
+      const token = existing ? existing.token : 'M'.repeat(24)
+      const info = { key: input.key, prefix: input.prefix, label: input.label, slug, slugPinned: pinned, token, url: `https://relay.example/12345678/${encodeURIComponent(slug || '')}/`, localUrl: `http://127.0.0.1:63000/s/${token}/`, state, reason: '' }
       mounts.set(input.key, info)
       return info
     },
@@ -427,6 +448,118 @@ test('公网分享：凭 token 只能打开这一张看板；响应不带看板�
   assert.match(await gone.text(), /链接已失效/)
 })
 
+test('链接名称的清洗与保留名：空白折成 -、中文保留、最多 64 个码点、保留名不认', () => {
+  assert.equal(shareSlugOf(' TokenBank 运营洞察 '), 'TokenBank-运营洞察')
+  assert.equal(shareSlugOf('a/b   c'), 'a-b-c')
+  assert.equal(shareSlugOf('报表（2026）'), '报表（2026）')
+  assert.equal(shareSlugOf(''), '')
+  assert.equal(shareSlugOf('///'), '')
+  assert.equal(shareSlugOf('---'), '')
+  assert.equal([...shareSlugOf('x'.repeat(100))].length, 64)
+  assert.equal(shareSlugOf(42), '', '不是字符串一律算空')
+  for (const slug of ['api', 'assets', 'favicon.ico', 'robots.txt', 'dsh-remote-host', '.git', '_next']) assert.equal(isReservedShareSlug(slug), true, slug)
+  for (const slug of ['', 'dashboard', '我的看板', 'api-docs']) assert.equal(isReservedShareSlug(slug), false, slug)
+})
+
+test('公网分享：改链接名称——固定新名称并随链接变化；重名 / 保留名 / 空名 / 被抢先都拒绝', async (t) => {
+  const gateway = fakeGateway()
+  const app = await setup({ gateway, answers: { 'select * from orders': { rows: rows(1) } } })
+  t.after(app.cleanup)
+  const { vibeboard } = await app.publish(ORDERS)
+  const { share } = await app.api({ action: 'share-create', id: vibeboard.id })
+  const mountKey = `dsh-vibeboard:share:${share.id}`
+  assert.equal(share.slug, '销售看板', '没改过：链接名称取自看板名')
+  assert.equal(share.urlBase, 'https://relay.example/12345678/')
+  assert.equal(share.url, `https://relay.example/12345678/${encodeURIComponent('销售看板')}/`)
+
+  // 别的插件挂出去的公网页面占着「设计图」：同一个网关里所有挂载共用一个名字空间
+  gateway.mount({ key: 'dsh-vibedraw:share:x', prefix: '/dsh-vibedraw/share/x', label: '设计图' })
+
+  const mountCount = () => gateway.calls.filter(([op]) => op === 'mount').length
+  const mountsBefore = mountCount()
+  const taken = await app.api({ action: 'share-rename', id: share.id, slug: '设计图' })
+  assert.equal(taken.ok, false)
+  assert.match(taken.error, /已被其它页面占用/)
+  assert.equal(mountCount(), mountsBefore, '重名时连挂都不挂')
+  assert.equal((await app.api({ action: 'share-list' })).shares[0].slug, '销售看板', '链接名称没被改掉')
+
+  const mountsBeforeBad = mountCount()
+  for (const slug of ['', '   ', '---', 'api', 'dsh-remote', '_private']) {
+    const bad = await app.api({ action: 'share-rename', id: share.id, slug })
+    assert.equal(bad.ok, false, JSON.stringify(slug))
+    assert.ok(bad.error && bad.error.length > 0)
+  }
+  assert.match((await app.api({ action: 'share-rename', id: share.id, slug: '' })).error, /不能为空/)
+  assert.match((await app.api({ action: 'share-rename', id: share.id, slug: 'api' })).error, /保留名/)
+  assert.equal(mountCount(), mountsBeforeBad, '名字不合法时也没碰网关')
+
+  // 改成新名字：空白折成 -，地址随之变化，网关记的是显式名称
+  const renamed = await app.api({ action: 'share-rename', id: share.id, slug: ' TokenBank 运营洞察 ' })
+  assert.equal(renamed.ok, true)
+  assert.equal(renamed.share.slug, 'TokenBank-运营洞察')
+  assert.equal(renamed.share.urlBase, 'https://relay.example/12345678/')
+  assert.equal(renamed.share.url, `https://relay.example/12345678/${encodeURIComponent('TokenBank-运营洞察')}/`)
+  assert.deepEqual(gateway.calls.filter(([op, input]) => op === 'mount' && input.slug === 'TokenBank-运营洞察').at(-1), [
+    'mount',
+    { key: mountKey, prefix: `${SHARE_ROUTE_PREFIX}/${share.token}`, label: vibeboard.name, slug: 'TokenBank-运营洞察' },
+  ])
+
+  // 之后总览补挂（不带 slug）不会把名称改回看板名——显式名称被网关固定住
+  assert.equal((await app.api({ action: 'share-list' })).shares[0].slug, 'TokenBank-运营洞察')
+  // 看板改名、同步主题之后链接仍是改过的名称
+  await app.api({ action: 'vibeboard-save', id: vibeboard.id, name: '订单看板（新）' })
+  const synced = await app.api({ action: 'share-create', id: vibeboard.id })
+  assert.equal(synced.share.name, '订单看板（新）')
+  assert.equal(synced.share.slug, 'TokenBank-运营洞察')
+  assert.equal(synced.share.url, `https://relay.example/12345678/${encodeURIComponent('TokenBank-运营洞察')}/`)
+  // 改成自己现在的名字不算重名
+  assert.equal((await app.api({ action: 'share-rename', id: share.id, slug: 'TokenBank-运营洞察' })).ok, true)
+
+  // 查重和挂载之间被别的挂载抢先（list 还是旧的）：网关把名字改成 xxx-2，改回去并报错
+  gateway.list = () => []
+  gateway.mount({ key: 'other:race', prefix: '/other/race', label: '热门' })
+  const raced = await app.api({ action: 'share-rename', id: share.id, slug: '热门' })
+  assert.equal(raced.ok, false)
+  assert.match(raced.error, /已被占用/)
+  assert.equal(gateway.mounts.get(mountKey).slug, 'TokenBank-运营洞察', '没改成就把原名称挂回去')
+  // 分享不存在
+  assert.equal((await app.api({ action: 'share-rename', id: 'nope', slug: 'x' })).ok, false)
+})
+
+test('公网分享：改链接名称——没装网关或网关太旧时明确拒绝，不破坏现有链接', async (t) => {
+  // 旧网关：mount 只认 key/prefix/label，返回里没有 slug
+  const legacy = {
+    mounts: new Map(),
+    calls: [],
+    mount(input) {
+      this.calls.push(input)
+      const info = { key: input.key, prefix: input.prefix, label: input.label, token: 'L'.repeat(24), url: 'https://legacy.example/s/' + 'L'.repeat(24) + '/', localUrl: '', state: 'online', reason: '' }
+      this.mounts.set(input.key, info)
+      return info
+    },
+    unmount(key) { return this.mounts.delete(key) },
+  }
+  const app = await setup({ gateway: legacy, answers: { 'select * from orders': { rows: rows(1) } } })
+  t.after(app.cleanup)
+  const { vibeboard } = await app.publish(ORDERS)
+  const { share } = await app.api({ action: 'share-create', id: vibeboard.id })
+  assert.equal(share.slug, '', '旧网关不报链接名称')
+  const mountsBefore = legacy.calls.length
+  const old = await app.api({ action: 'share-rename', id: share.id, slug: '新名字' })
+  assert.equal(old.ok, false)
+  assert.match(old.error, /版本过旧/)
+  assert.equal(legacy.calls.length, mountsBefore + 1, '只试挂一次，不摘链接')
+  assert.equal(legacy.mounts.size, 1, '原来的挂载还在')
+
+  const bare = await setup({ answers: { 'select * from orders': { rows: rows(1) } } })
+  t.after(bare.cleanup)
+  const plainBoard = await bare.publish(ORDERS)
+  const local = await bare.api({ action: 'share-create', id: plainBoard.vibeboard.id })
+  const none = await bare.api({ action: 'share-rename', id: local.share.id, slug: '新名字' })
+  assert.equal(none.ok, false)
+  assert.match(none.error, /没有可用的公网网关/)
+})
+
 test('公网分享：查询失败的原始报错不出公网，统一成固定文案', async (t) => {
   const app = await setup({ answers: { 'select * from orders': new Error('connect ECONNREFUSED 10.0.0.5 user=prod_admin db=warehouse') } })
   t.after(app.cleanup)
@@ -598,6 +731,14 @@ test('助手工具 vibeboard_share：开链接 / 列表 / 撤销；输出可无�
     const listed = await run('vibeboard_share', { action: 'list' })
     assert.equal(listed.shares.length, 1)
     assert.match(listed.summary, /^已有 1 条公网链接：/)
+
+    const renamed = await run('vibeboard_share', { action: 'rename', id: published.vibeboard.id, slug: '我的销售看板' })
+    assert.match(renamed.summary, /^已把「.+」的公网链接名称改成「我的销售看板」：/)
+    assert.equal(renamed.share.slug, '我的销售看板')
+    assert.doesNotThrow(() => JSON.parse(JSON.stringify(renamed)))
+    const noSlug = await run('vibeboard_share', { action: 'rename', id: published.vibeboard.id })
+    assert.ok(noSlug.error)
+    assert.match(noSlug.summary, /需要新的链接名称/)
 
     const closed = await run('vibeboard_share', { action: 'close', id: published.vibeboard.id })
     assert.match(closed.summary, /^已撤销「.+」的公网链接。$/)

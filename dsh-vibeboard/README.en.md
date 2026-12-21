@@ -62,7 +62,8 @@ Restart DSH and「数据看板」appears in the sidebar. Then:
 - One page file is one dashboard: edit the page file and the dashboard shows the new content the next time it opens or refreshes — no need to publish again. Change the name, query script or refresh schedule in the dashboard's Settings.
 - A conversation often produces more than one HTML file, so there is no「Publish」button on file cards or the document-preview toolbar; to publish by hand, use「发布页面」(Publish page) at the top right of the panel (enter the page's local path). If the assistant's tools failed to register, the panel explains why and what to do.
 - A public link keeps the theme captured when it was enabled; after switching themes, hit「同步当前主题」(Sync current theme) in Settings. Revoke the link in the same place — it stops working immediately.
-- The dashboard name in the URL follows the dashboard's name, so renaming changes the address and links already sent stop working — send the new one. The address contains the remote code: while the Remote Control GUI is on, anyone with the link can open the full GUI from it — turn the remote GUI off when you only mean to share a dashboard.
+- The last segment of the public URL is the link name; change it in Settings with「编辑链接名称」(Edit link name). Letters, digits, Chinese and `- _ . ~` are allowed — spaces and other symbols turn into `-`, up to 64 characters — and it must not match another public link on this host.
+- Until you edit it, the link name comes from the dashboard name and follows dashboard renames; once edited, it stays fixed even if the dashboard is renamed. Renaming the link or the dashboard makes the old address stop working — send the new one. The address contains the remote code: while the Remote Control GUI is on, anyone with the link can open the full GUI from it — turn the remote GUI off when you only mean to share a dashboard.
 
 ## FAQ
 
