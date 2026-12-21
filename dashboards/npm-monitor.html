@@ -12,10 +12,6 @@
           --sub: var(--dsw-alias-label-secondary, #9aa4b5); --line: var(--dsw-alias-border-l2, rgba(255,255,255,.12)); }
   body { margin: 0; background: var(--dsw-alias-bg-base, #f5f6fa); color: var(--text); font: 14px/1.5 var(--dsw-font-family, -apple-system, sans-serif); }
   .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
-  .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
-  h1 { font-size: 18px; margin: 0; }
-  .meta { color: var(--sub); font-size: 12px; }
-  .tip { color: var(--sub); font-size: 12px; margin: 0 0 14px; }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px 8px; }
   .pkgrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -39,23 +35,17 @@
   .pct { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
   .spark { margin-top: 4px; }
   .edit { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
-  .edit input { width: 100px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
+  .edit input { width: 84px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
                 color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
-  .edit button { padding: 2px 10px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
+  .edit .unit { color: var(--sub); font-size: 12px; margin-left: -4px; }
+  .edit button { margin-left: auto; padding: 2px 10px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
                  color: var(--text); font: inherit; cursor: pointer; }
   .edit button:hover { background: color-mix(in srgb, var(--sub) 12%, transparent); }
   .err { color: var(--red); font-size: 12px; margin-top: 6px; white-space: pre-wrap; }
-  .toolbar { display: flex; gap: 8px; margin-bottom: 14px; }
-  .toolbar button { padding: 5px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent;
-                    color: var(--text); font: inherit; cursor: pointer; }
-  .toolbar button[disabled] { opacity: .5; cursor: default; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="head"><h1>npm 包监控中心</h1><span class="meta" id="ranAt"></span></div>
-  <p class="tip">下载量实时取自 api.npmjs.org（近 30 天）。目标值保存在看板参数里，改完点「保存目标」即可持久化。</p>
-  <div class="toolbar"><button id="refresh" type="button">刷新下载量</button><span class="meta" id="fetched"></span></div>
   <div class="grid" id="grid"></div>
   <div class="err" id="err"></div>
 </div>
@@ -73,7 +63,32 @@
   var RUN = {};   // pkg -> bool（控制服务回报）
   var CTL_OK = null;
 
-  function fmt(n) { return (V && V.format && V.format.compact ? '' : ''), n == null ? '—' : Number(n).toLocaleString('en-US'); }
+  function fmt(n) {
+    if (n == null) return '—';
+    var v = Number(n) || 0;
+    if (v >= 1e6) {
+      var m = v / 1e6;
+      return (m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2)).replace(/\.0+$/, '') + 'M';
+    }
+    if (v >= 1e3) {
+      var k = v / 1000;
+      return k.toFixed(1).replace(/\.0$/, '') + 'K';
+    }
+    return String(Math.round(v));
+  }
+
+  function targetInput(t) {
+    var k = (Number(t) || 0) / 1000;
+    return String(Math.round(k * 1000) / 1000);
+  }
+
+  function parseK(str) {
+    str = String(str == null ? '' : str).trim().replace(/,/g, '').toLowerCase();
+    if (!str) return NaN;
+    var m = str.match(/^(\d+(?:\.\d+)?)\s*k?$/);
+    if (!m) return NaN;
+    return parseFloat(m[1]) * 1000;
+  }
 
   function readTargets() {
     PKGS.forEach(function (p) {
@@ -109,7 +124,7 @@
       '<button type="button" class="btn-run' + (RUN[p] ? ' on' : '') + '" data-run>' + (RUN[p] ? '暂停' : '启动') + '</button></div>' +
       '<div class="dlrow"><span class="dl" data-dsh-kpi-value>' + (missing ? '—' : (dl == null ? '…' : fmt(dl))) + '</span>' +
       '<span class="dl-label" data-dsh-kpi-label>' + (missing ? 'npm 上未找到该包' : '近 30 天下载') + '</span></div>' + bar + sparkline(d && d.days) +
-      '<div class="edit"><input type="number" min="0" step="1000" value="' + t + '" aria-label="目标下载量">' +
+      '<div class="edit"><input type="text" inputmode="decimal" value="' + targetInput(t) + '" aria-label="目标下载量（单位 k）"><span class="unit">k</span>' +
       '<button type="button" data-save>保存目标</button></div></div>';
   }
 
@@ -142,16 +157,17 @@
 
   function save(pkg, btn) {
     var card = btn.closest('.card');
-    var val = parseFloat(card.querySelector('input').value);
+    var val = parseK(card.querySelector('input').value);
     if (!isFinite(val) || val < 0) return;
     var params = {};
     PKGS.forEach(function (p) {
       var input = document.querySelector('.card[data-pkg="' + p + '"] input');
-      if (p === pkg) params[PARAM[p]] = val; else if (input) params[PARAM[p]] = parseFloat(input.value);
+      if (p === pkg) params[PARAM[p]] = val;
+      else if (input) { var v = parseK(input.value); if (isFinite(v)) params[PARAM[p]] = v; }
     });
     btn.disabled = true;
     V.query(params).then(function () {
-      readTargets(); render(); fetchAll();
+      readTargets(); render();
     }).catch(function (e) {
       var err = document.getElementById('err');
       err.textContent = '保存失败：' + ((e && e.message) || e);
@@ -174,8 +190,6 @@
   }
 
   function fetchAll() {
-    var btn = document.getElementById('refresh');
-    btn.disabled = true;
     var err = document.getElementById('err');
     err.textContent = '';
     var chain = Promise.resolve();
@@ -187,12 +201,9 @@
     chain
       .then(function () {
         render();
-        document.getElementById('fetched').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN');
       })
-      .then(function () { btn.disabled = false; });
   }
 
-  var lastDlAt = 0;
   function applyDownloads(j) {
     if (!j || !j.downloads) return;
     var changed = false;
@@ -211,10 +222,6 @@
       }
     });
     if (changed) render();
-    if (j.downloadsAt && j.downloadsAt !== lastDlAt) {
-      lastDlAt = j.downloadsAt;
-      document.getElementById('fetched').textContent = '更新于 ' + new Date(j.downloadsAt).toLocaleTimeString('zh-CN');
-    }
   }
 
   function pollCtl() {
@@ -242,10 +249,11 @@
       .then(function () { btn.disabled = false; });
   }
 
-  document.getElementById('refresh').addEventListener('click', function () {
+  var forcingRefresh = false;
+  function refreshViaCtl() {
+    if (CTL_OK === null || forcingRefresh) return;
     if (!CTL_OK) { fetchAll(); return; }
-    var btn = document.getElementById('refresh');
-    btn.disabled = true;
+    forcingRefresh = true;
     fetch('http://127.0.0.1:8787/refresh', { method: 'POST' })
       .then(function () { return new Promise(function (r) { setTimeout(r, 400); }); })
       .then(function wait() {
@@ -256,10 +264,10 @@
         });
       })
       .catch(function () { fetchAll(); })
-      .then(function () { btn.disabled = false; });
-  });
+      .then(function () { forcingRefresh = false; });
+  }
   if (V) {
-    V.onData(function () { readTargets(); });
+    V.onData(function () { readTargets(); render(); refreshViaCtl(); });
     V.onTheme(function () { render(); });
     readTargets();
   }
