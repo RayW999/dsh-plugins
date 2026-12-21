@@ -411,9 +411,9 @@ try {
   assert.equal(models.accessKey, 'sk-signup-key')
   const fallback = await dispatch({ action: 'gateway-models', noPortal: true })
   assert.deepEqual(fallback.models.map((m) => m.id), ['glm-5.3-flash', 'glm-5.3', 'no-cred-model'])
-  assert.ok(fallback.models.every((m) => !('memberOnly' in m)), '回落纯 id 列表的条目不带 memberOnly')
+  assert.ok(fallback.models.every((m) => !('memberOnly' in m) && !('shared' in m)), '回落纯 id 列表的条目不带会员/共享分类')
 
-  // 会员标签:host 半只给「会员专享分组里独有」的模型打 memberOnly(客户端据此在模型名后加标签)。
+  // 模型标签:host 半给「会员专享分组里独有」的模型打 memberOnly,普通分组打 shared(客户端据此在模型名后加标签)。
   // ① 非会员视角(服务端下发 member_only);同一模型还配在普通分组 → 不算会员专属
   portalCatalog = [
     { group_id: 1, group_name: 'BigModel', protocol: 'anthropic-messages', models: [{ id: 'glm-5.3-flash' }, { id: 'glm-shared' }] },
@@ -421,9 +421,9 @@ try {
   ]
   gatewayModelIds = ['glm-5.3-flash', 'glm-shared', 'glm-vip']
   const flagged = await dispatch({ action: 'gateway-models' })
-  assert.deepEqual(flagged.models.map((m) => [m.id, m.memberOnly === true]), [
-    ['glm-5.3-flash', false], ['glm-shared', false], ['glm-vip', true],
-  ], '只有会员专享分组独有的模型带 memberOnly')
+  assert.deepEqual(flagged.models.map((m) => [m.id, m.memberOnly === true, m.shared === true]), [
+    ['glm-5.3-flash', false, true], ['glm-shared', false, true], ['glm-vip', true, false],
+  ], '会员专享模型带 memberOnly,普通分组(含跨分组同款)带 shared')
   assert.equal(flagged.protocol, 'anthropic-messages')
   // ② 会员视角:服务端不下发 member_only,按保留分组名兜底;后出现的普通分组会摘掉标签
   portalCatalog = [
@@ -432,10 +432,10 @@ try {
   ]
   gatewayModelIds = ['glm-vip', 'glm-shared', 'glm-pro']
   const memberView = await dispatch({ action: 'gateway-models' })
-  assert.deepEqual(memberView.models.map((m) => [m.id, m.memberOnly === true]), [
-    ['glm-vip', true], ['glm-shared', false], ['glm-pro', false],
-  ], '会员视角按保留分组名识别会员模型,普通分组里的同款模型不带标签')
-  assert.ok(memberView.models.every((m) => !('memberOnly' in m) || m.memberOnly === true), '非会员模型不带 memberOnly 字段')
+  assert.deepEqual(memberView.models.map((m) => [m.id, m.memberOnly === true, m.shared === true]), [
+    ['glm-vip', true, false], ['glm-shared', false, true], ['glm-pro', false, true],
+  ], '会员视角按保留分组名识别会员模型,普通分组里的同款模型标为共享')
+  assert.ok(memberView.models.every((m) => m.memberOnly === true ? !('shared' in m) : m.shared === true), '普通模型明确带 shared,与 memberOnly 互斥')
   // ③ 网关 /v1/models 没列出的会员模型照旧被过滤(标签依赖服务端把会员模型放出来)
   portalCatalog = [{ group_id: 2, group_name: 'TokenBank', member_only: true, models: [{ id: 'glm-vip' }, { id: 'glm-vip-no-cred' }] }]
   gatewayModelIds = ['glm-vip']
@@ -1022,11 +1022,25 @@ try {
       return bold.length === 1 ? bold[0] : null
     }
     assert.match(boldTier(tree), /¥20/, '首次进入默认高亮 ¥20 档')
+    const speedupOf = (t) => findAll(t, has('data-tb-recharge-speedup', '1'))[0]
+    let speedup = speedupOf(tree)
+    assert.ok(speedup, '档位下方展示提速营销文案')
+    assert.match(text(speedup), /升级专用通道，享\s*2\s*倍提速/, '¥20 档对应 2 倍提速')
+    const speedupSpecial = findAll(speedup, (n) => n.type === 'span' && text(n) === '专用')[0]
+    assert.equal(speedupSpecial.props.style.color, '#ff4f1f', '「专用」二字使用橙色文字')
+    const speedupHot = findAll(speedup, (n) => n.type === 'span' && text(n).includes('倍提速'))[0]
+    assert.equal(speedupHot.props.style.color, '#ff4f1f', 'X 倍提速使用橙色文字')
     tree = mount(); tree = view() // effect 落档后重渲染再读
     assert.match(boldTier(tree), /¥50/, '第二次进入轮换到 ¥50 档')
+    assert.match(text(speedupOf(tree)), /升级专用通道，享\s*4\s*倍提速/, '¥50 档对应 4 倍提速')
     tree = mount(); tree = view()
     assert.match(boldTier(tree), /¥100/, '第三次进入轮换到 ¥100 档')
     assert.match(boldTier(tree), /¥100/, '默认高亮 ¥100 档')
+    assert.match(text(speedupOf(tree)), /升级专用通道，享\s*6\s*倍提速/, '¥100 档对应 6 倍提速')
+    button(tree, '¥300').props.onClick()
+    assert.match(text(speedupOf(view())), /升级专用通道，享\s*8\s*倍提速/, '¥300 档对应 8 倍提速')
+    button(view(), '¥100').props.onClick()
+    tree = view()
     flow.statuses = ['pending', 'pending'] // 先保持待支付，断言完二维码视图再放行 paid
     primaryOf(tree).props.onClick()
     await waitFor(() => mem.get('dsh-tokenbank/pending-order') === 'ORD-1', '下单后记住未完结订单')

@@ -1,7 +1,7 @@
 {
   "name": "dsh-tokenbank",
-  "version": "0.3.27",
-  "description": "DSH 免费模型插件：一键使用免费模型，自动更新无须配置；注册领免费 APIKey，TOKEN「炒股」、凭证托管（闲置临时额度转永久余额）。TokenBank官网：https://bank.skillpie.cn。",
+  "version": "0.3.31",
+  "description": "DSH 免费模型插件：注册免费领 TOKEN，一键接入 TokenBank 免费模型并自动同步；支持会员专享模型、余额与微信充值、TOKEN 交易行情与排行榜、API Key 托管生息和低余额提醒。官网：https://bank.skillpie.cn",
   "type": "module",
   "license": "MIT",
   "keywords": [

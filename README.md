@@ -32,7 +32,7 @@
 | [dsh-project-report](./dsh-project-report) · [npm](https://www.npmjs.com/package/dsh-project-report) | **项目汇报**：把 git 提交与 AI 会话记录整理成工作日报，定时自动生成，可自动提交 Moka 加班单 |
 | [dsh-skillpie](./dsh-skillpie) · [npm](https://www.npmjs.com/package/dsh-skillpie) | **技能市场**：「插件」页的「技能派」tab 内嵌 [SkillPie](https://skillpie.cn) 技能库，浏览、搜索、一键安装社区技能，配对登录后可解锁付费技能、把本地技能发布到技能派 |
 | [dsh-skillpie-mail](./dsh-skillpie-mail) · [npm](https://www.npmjs.com/package/dsh-skillpie-mail) | **SkillPie 邮箱**：一键注册 `@skillpie.cn` 接码邮箱，验证码邮件实时汇总到底部状态栏 |
-| [dsh-tokenbank](./dsh-tokenbank) · [npm](https://www.npmjs.com/package/dsh-tokenbank) | **TokenBank 免费模型**：一键使用免费模型，自动更新无须配置；注册领免费 APIKey 送 $5 体验金，TOKEN「炒股」、每日签到、分享领TOKEN、凭证托管 |
+| [dsh-tokenbank](./dsh-tokenbank) · [npm](https://www.npmjs.com/package/dsh-tokenbank) | **TokenBank 免费模型**：注册免费领 TOKEN，一键接入并自动同步免费模型；支持会员专享模型、TOKEN 买卖与排行榜、API Key 托管生息、微信充值和低余额提醒 |
 | [dsh-featured](./dsh-featured) · [npm](https://www.npmjs.com/package/dsh-featured) | **精选插件**：官方插件页新增「精选插件」板块，逛、搜、一键安装社区好插件 |
 | [dsh-webkit](./dsh-webkit) · [npm](https://www.npmjs.com/package/dsh-webkit) | **网页工具箱**：右侧栏浏览器里的元素拾取器，点选网页元素直接送进对话草稿 |
 | [dsh-coupons](./dsh-coupons) · [npm](https://www.npmjs.com/package/dsh-coupons) | **微小券**：DSH 侧栏里的微信 ClawBot 查券助手——发商品链接、淘口令或商品名查隐藏优惠券和返利，订单自动同步攒积分，满 100 积分可兑换到微信零钱 |

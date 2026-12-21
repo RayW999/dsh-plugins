@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "TokenBank Free Models",
-    "description": "DSH free-model plugin: Use free models in one click, auto-updated with zero config; register for a free API key, token trading, and credential deposits (idle temporary quota converts to permanent balance). TokenBank website: https://bank.skillpie.cn."
+    "description": "DSH plugin for TokenBank free models: sign up for free TOKEN and add auto-synced free models in one click; also supports member-only models, balance and WeChat recharge, TOKEN market trading and rankings, API key deposits that earn yield, and low-balance alerts. Website: https://bank.skillpie.cn"
   },
   "probeFailed": "This API key does not work upstream",
   "probeInconclusive": "Upstream probe inconclusive; deposited anyway",

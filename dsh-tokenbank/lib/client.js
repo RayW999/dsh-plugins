@@ -60,6 +60,7 @@ window.__ModuleLoader__.load({
       modelLinked: '已接入 {n} 个模型,点输入框上方的模型选择器即可切换使用',
       modelListUpdated: '模型列表已更新:当前 {n} 个可用模型',
       memberTag: '会员',
+      sharedTag: '共享',
       memberOnlyToast: '切换模型失败：需要开通会员',
       memberOnlyToastDetail: '该模型为会员专享，且仅可使用充值余额；请先充值后再使用',
       reload: '刷新',
@@ -125,6 +126,7 @@ window.__ModuleLoader__.load({
       savePassword: '在本机记住密码（用于静默续登）',
       register: '注册免费领TOKEN',
       freeToken: '免费模型',
+      sharedModelsBadge: '共享模型',
       login: '立即登录',
       logout: '退出登录',
       deposits: '密钥托管',
@@ -324,6 +326,7 @@ window.__ModuleLoader__.load({
       modelLinked: '{n} models linked — open the model picker above the input to switch to them',
       modelListUpdated: 'Model list updated — {n} models available now',
       memberTag: 'VIP',
+      sharedTag: 'Shared',
       memberOnlyToast: 'Model switch failed — membership required',
       memberOnlyToastDetail: 'This model is reserved for members and only paid balance can be used. Please top up first.',
       reload: 'Reload',
@@ -388,6 +391,7 @@ window.__ModuleLoader__.load({
       savePassword: 'Remember password on this machine (silent re-login)',
       register: 'Sign up for free TOKEN',
       freeToken: 'FREE',
+      sharedModelsBadge: 'SHARED',
       login: 'Sign in now',
       logout: 'Sign out',
       deposits: 'Key deposits',
@@ -685,7 +689,7 @@ window.__ModuleLoader__.load({
       return snap[0]
     }
 
-    /** 输入框工具行、模型选择器左侧的紧凑入口按钮(登录态:LOGO+余额;未登录:FREE 标签)。
+    /** 输入框工具行、模型选择器左侧的紧凑入口按钮(登录态:LOGO+余额;未登录:共享模型标签)。
      * 额度用尽告警已统一走站内信(信箱角标),此处不再轮询 key-quotas。 */
     function ComposerEntry() {
       var snap = useTbStore()
@@ -695,7 +699,7 @@ window.__ModuleLoader__.load({
         api('status').then(function (data) {
           if (stopped) return
           st[1](data); tbStore.set({ loggedIn: Boolean(data.loggedIn), portalUrl: data.portalUrl })
-          // 页面刚打开时会员标签是空的,借这次 status 顺手拉一次目录补标签
+          // 页面刚打开时模型标签是空的,借这次 status 顺手拉一次目录补标签
           if (data.loggedIn && data.accessKey) refreshMemberTag(data.accessKey)
         }).catch(function () {})
         return function () { stopped = true }
@@ -760,7 +764,7 @@ window.__ModuleLoader__.load({
           ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 5 } },
               h(TokenBankLogo, { size: 16, round: true }),
               bal ? h('span', { className: 'tb-entry-bal' }, bal) : null)
-          : h('span', { className: 'tb-free-tag', style: { fontSize: 11, lineHeight: '20px', padding: '0 8px', borderRadius: 999, color: '#fff', background: '#ff4f1f', fontWeight: 600, letterSpacing: 0.3 } }, pageT('freeToken')),
+          : h('span', { className: 'tb-free-tag', style: { fontSize: 11, lineHeight: '20px', padding: '0 8px', borderRadius: 999, color: '#fff', background: '#ff4f1f', fontWeight: 600, letterSpacing: 0.3 } }, pageT('sharedModelsBadge')),
       )
     }
 
@@ -852,6 +856,8 @@ window.__ModuleLoader__.load({
     }
     /** 当前档位提示:按全站活跃用户日消耗中位数 $0.087/天 折算可用时长(2026-12-04 口径)。 */
     var RECHARGE_HINTS = { 2000: 76920000, 5000: 192300000, 10000: 384600000, 30000: 1154000000 }
+    /** 档位升级专用通道提速文案:与门户会员 RPM/并发上限分档对齐。 */
+    var RECHARGE_SPEEDUPS = { 2000: '2', 5000: '4', 10000: '6', 30000: '8', 50000: '10' }
     /** 首充赠 TOKEN 文案(每档位一次性,与后端 firstRechargeBonusTokens 对齐;¥20 无首充赠)。 */
     var FIRST_BONUS_LABELS = { 5000: '首充赠4,000万TOKEN', 10000: '首充赠1亿TOKEN', 30000: '首充赠4亿TOKEN' }
     /** 可用时长文案:天数向下取整到口语档位(一个月/三个月/半年/N 年半档),永不向上凑。 */
@@ -1065,6 +1071,22 @@ window.__ModuleLoader__.load({
                     h('span', { key: 'rest', style: { color: color, fontWeight: 600, lineHeight: '16px' } }, rest),
                   ],
             )
+      }
+      function speedupLine(fen) {
+        var speed = RECHARGE_SPEEDUPS[fen]
+        if (!speed) return null
+        return h('div', {
+          'data-tb-recharge-speedup': '1',
+          style: {
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 4, fontSize: 12, lineHeight: '18px',
+          },
+        },
+          h('span', { style: { color: 'var(--dsw-alias-label-primary, #1a1a1a)', fontWeight: 600 } },
+            '升级',
+            h('span', { style: { color: '#ff4f1f', fontWeight: 700 } }, '专用'),
+            '通道，享'),
+          h('span', { style: { color: '#ff4f1f', fontWeight: 700 } }, speed + ' 倍提速'))
       }
       var loadPacks = function (pickIdx) {
         return Promise.all([api('recharge-config').catch(function () { return null }), api('wordcoin-market').catch(function () { return null })])
@@ -1292,6 +1314,7 @@ window.__ModuleLoader__.load({
               onClick: function () { picked[1](pk.fen) },
             }, label)
           })),
+        speedupLine(picked[0]),
         err[0] && !busy[0] ? h('div', { style: errorStyle }, err[0]) : null,
         // 取码失败:原地重试,或去官网充值(不再打开外部收银台)
         qrFailed[0] && !busy[0]
@@ -3490,13 +3513,15 @@ window.__ModuleLoader__.load({
         && JSON.stringify(a.models || []) === JSON.stringify(b.models || [])
     }
 
-    /* ── 会员模型标签 ──────────────────────────────────────────────────────
+    /* ── 模型标签 ──────────────────────────────────────────────────────────
      * 会员专享分组的模型对非会员「可见、不可用」(网关返回 403 引导充值)。宿主模型
      * 选择器不给自定义 provider 开模型徽标(llm-pi-ai 的 profile 没有 badge 字段),但
      * 模型名外层留了稳定钩子 span[data-provider-id][data-model-id](触发器、根菜单
-     * 当前值、选项行三处都有)。这里按会员模型 id 生成一条 ::after 规则,在模型名后
-     * 补一枚橙色「会员」小标签:不占槽位、不替换宿主渲染。文案随界面语言变化时重写。 */
+     * 当前值、选项行三处都有)。这里按模型 id 生成 ::after 规则,在模型名后补一枚
+     * 小标签:会员用橙色「会员」,普通共享模型用蓝色「共享」,不占槽位、不替换宿主
+     * 渲染。文案随界面语言变化时重写。 */
     var memberModelIds = []
+    var sharedModelIds = []
     var memberTagCss = null // 已写入 <style> 的文本;null = 尚未写入
     var memberTagStyleEl = null
     var memberTagRequested = false // 本次页面加载是否已主动拉过目录
@@ -3506,42 +3531,54 @@ window.__ModuleLoader__.load({
       return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
     }
 
-    /** 会员标签样式;没有会员模型或没有文案时返回空串。 */
-    function buildMemberTagCss(ids, label) {
-      var list = (ids || []).filter(function (id, i) {
-        return typeof id === 'string' && id !== '' && ids.indexOf(id) === i
-      })
-      if (list.length === 0 || !label) return ''
-      var selectors = list.map(function (id) {
-        // 输入框下方的当前模型(触发器,模型名 span 带 *triggerLabel 类)不显示标签:
-        // 常驻展示太吵,标签只留在模型菜单里
-        return 'span[data-provider-id=' + cssString(MODEL_ROUTE) + '][data-model-id=' + cssString(id) + ']:not([class*=triggerLabel])::after'
-      })
-      return selectors.join(',')
-        + '{content:' + cssString(label)
-        + ';display:inline-block;flex:none;margin-left:4px;padding:0 6px;border-radius:999px'
-        + ';font-size:11px;line-height:16px;font-weight:600;font-style:normal;letter-spacing:0;text-align:center'
-        + ';color:#fff;background:#ff4f1f;white-space:nowrap;vertical-align:baseline;position:relative;top:-0.05em}'
+    /** 模型标签样式:会员与共享模型各一条规则;对应分组为空或没有文案时省略。 */
+    function buildModelTagCss(memberIds, sharedIds, memberLabel, sharedLabel) {
+      var base = ';display:inline-block;flex:none;margin-left:4px;padding:0 6px;border-radius:999px'
+        + ';font-size:11px;line-height:16px;font-style:normal;letter-spacing:0;text-align:center'
+        + ';white-space:nowrap;vertical-align:baseline;position:relative;top:-0.05em'
+      function rule(ids, label, color, background, weight) {
+        var list = (ids || []).filter(function (id, i) {
+          return typeof id === 'string' && id !== '' && ids.indexOf(id) === i
+        })
+        if (list.length === 0 || !label) return ''
+        var selectors = list.map(function (id) {
+          // 输入框下方的当前模型(触发器,模型名 span 在 *triggerLabel 容器里)不显示
+          // 标签:常驻展示太吵,标签只留在模型菜单里
+          return 'span[data-provider-id=' + cssString(MODEL_ROUTE) + '][data-model-id=' + cssString(id) + ']'
+            + ':not([class*=triggerLabel]):not([class*=triggerLabel] *)::after'
+        })
+        return selectors.join(',')
+          + '{content:' + cssString(label) + base + ';font-weight:' + weight + ';color:' + color + ';background:' + background + '}'
+      }
+      return [
+        rule(memberIds, memberLabel, '#fff', '#ff4f1f', 600),
+        rule(sharedIds, sharedLabel, 'var(--dsw-alias-state-business-primary,#2563eb)', 'var(--dsw-alias-state-business-tertiary,#e8f1ff)', 500),
+      ].filter(Boolean).join('\n')
     }
 
-    /** 把会员模型集合写进 <style>;文本没变就不碰 DOM。 */
+    /** 把会员/共享模型集合写进 <style>;文本没变就不碰 DOM。 */
     function renderMemberTag() {
-      var css = buildMemberTagCss(memberModelIds, pageT('memberTag'))
+      var css = buildModelTagCss(memberModelIds, sharedModelIds, pageT('memberTag'), pageT('sharedTag'))
       if (css === memberTagCss) return
       memberTagCss = css
       if (memberTagStyleEl) memberTagStyleEl.textContent = css
     }
 
-    /** 记录本次模型目录里的会员模型(gateway-models 条目上的 memberOnly 标记)。 */
+    /** 记录本次模型目录里的会员/共享模型:门户目录用 memberOnly/shared 明确标记,
+     *  /v1/models 回落列表没有分类信息,不猜标签。 */
     function setMemberModels(list) {
-      var ids = []
+      var memberIds = []
+      var sharedIds = []
       var items = Array.isArray(list) ? list : []
       for (var i = 0; i < items.length; i++) {
         var item = items[i]
-        if (item && typeof item === 'object' && item.memberOnly === true
-          && typeof item.id === 'string' && item.id !== '' && !ids.includes(item.id)) ids.push(item.id)
+        var id = typeof item === 'string' ? item : (item && typeof item === 'object' ? item.id : '')
+        if (typeof id !== 'string' || id === '' || memberIds.includes(id) || sharedIds.includes(id)) continue
+        if (item && typeof item === 'object' && item.memberOnly === true) memberIds.push(id)
+        else if (item && typeof item === 'object' && item.shared === true) sharedIds.push(id)
       }
-      memberModelIds = ids
+      memberModelIds = memberIds
+      sharedModelIds = sharedIds
       renderMemberTag()
     }
 
@@ -3638,8 +3675,8 @@ window.__ModuleLoader__.load({
      */
     async function addProviderToModels(ctx, baseURL, models) {
       if (!models.accessKey) throw new Error('credentials.set: empty access key (gateway-models response lost the key field?)')
-      // 会员标签跟随最新目录,不依赖 settings 是否真的写入(页面刷新后首次同步 profile
-      // 往往没变,但标签样式是空的,必须补)。memberOnly 只进标签,不进下面的 provider entries。
+      // 模型标签跟随最新目录,不依赖 settings 是否真的写入(页面刷新后首次同步 profile
+      // 往往没变,但标签样式是空的,必须补)。memberOnly/shared 只进标签,不进 provider entries。
       setMemberModels(models.list)
       // 凭据未变化时不重复写(避免宿主模型目录刷新造成菜单闪烁);引用被删掉时会补写。
       await storeAccessKeyIfNeeded(ctx, models.accessKey)
@@ -3759,7 +3796,7 @@ window.__ModuleLoader__.load({
 
     /** 退出登录:从模型列表移除 TokenBank provider(尽力而为,失败不阻塞登出)。 */
     async function removeProviderFromModels(ctx) {
-      setMemberModels([]) // provider 都移除了,会员标签一并清掉
+      setMemberModels([]) // provider 都移除了,会员/共享标签一并清掉
       try {
         const existing = await readModelNamespaceView(ctx)
         const revision = existing ? existing.revision : undefined
@@ -4009,7 +4046,7 @@ window.__ModuleLoader__.load({
         ctx.effect(function () {
           return function () { if (toneCss.parentNode) toneCss.parentNode.removeChild(toneCss) }
         }, 'dsh-tokenbank: leaderboard tone style')
-        // 会员模型标签样式:文本由模型目录同步结果驱动(见 setMemberModels),dispose 时移除
+        // 模型标签样式:文本由模型目录同步结果驱动(见 setMemberModels),dispose 时移除
         var memberTagStyle = document.createElement('style')
         memberTagStyle.id = 'tb-member-tag-style'
         memberTagStyle.textContent = memberTagCss || ''

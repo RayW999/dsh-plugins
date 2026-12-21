@@ -18,7 +18,7 @@ const React = new Proxy({}, { get: (t, k) => {
 } })
 const slotNames = []
 const ctx = {
-  locale: { register: () => {}, bind: () => (k) => k },
+  locale: { register: () => {}, bind: () => (k) => ({ freeToken: '免费模型', sharedModelsBadge: '共享模型' }[k] || k) },
   slots: { inject(name, fn) { slotNames.push(name); fn() }, register(desc, Comp) { regs.push(desc.name || desc.id); if (Comp) comps[desc.id] = Comp } },
   remote: {}, effect(f) { f() },
 }
@@ -69,6 +69,12 @@ const findAll = (node, pred, out = []) => {
   return findAll(node.children, pred, out)
 }
 const text = (node) => node == null || typeof node !== 'object' ? String(node ?? '') : Array.isArray(node) ? node.map(text).join('') : text(node.children)
+
+/* 未登录模型入口左侧徽标:必须显示「共享模型」 */
+const entryTree = comps['dsh-tokenbank-entry']({})
+const entryTag = findAll(entryTree, (n) => n.type === 'span' && n.props && n.props.className === 'tb-free-tag')[0]
+assert.ok(entryTag, '未登录时模型入口应显示徽标')
+assert.equal(text(entryTag), '共享模型', '未登录入口徽标应显示「共享模型」')
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 const store = window.__TB__.store
 // 渲染交易弹窗:TradingOverlay(shell.overlay 注册)→ TradePanel;桩 useState 每次重读 store,故入口收起能立即反映

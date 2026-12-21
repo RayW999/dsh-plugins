@@ -544,7 +544,10 @@ async function dispatch(ctx, state, cfg, body) {
             const hit = flat.find((m) => m.id === model.id)
             if (hit) {
               // 同一模型还配在普通分组里 → 不算会员专属,摘掉标签
-              if (!memberGroup) delete hit.memberOnly
+              if (!memberGroup) {
+                delete hit.memberOnly
+                hit.shared = true
+              }
               continue
             }
             flat.push({
@@ -555,7 +558,8 @@ async function dispatch(ctx, state, cfg, body) {
               contextWindow: model.context_window || undefined,
               maxTokens: model.max_tokens || undefined,
               // 只出现在会员专享分组的模型才带;客户端据此在模型名后加「会员」标签
-              ...(memberGroup ? { memberOnly: true } : {}),
+              // 普通分组明确标 shared,客户端据此在模型名后加「共享」标签;回落列表不带分类
+              ...(memberGroup ? { memberOnly: true } : { shared: true }),
             })
           }
         }

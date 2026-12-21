@@ -4,8 +4,8 @@
     {
       "package": "dsh-tokenbank",
       "title": "TokenBank免费模型",
-      "description": "DSH 免费模型插件：一键使用免费模型，自动更新无须配置；注册领免费 APIKey 送 $5 体验金，TOKEN「炒股」、每日签到、分享领TOKEN、凭证托管（闲置临时额度转永久余额）。TokenBank官网：https://bank.skillpie.cn。",
-      "version": "0.3.27",
+      "description": "DSH 免费模型插件：注册免费领 TOKEN，一键接入 TokenBank 免费模型并自动同步；支持会员专享模型、余额与微信充值、TOKEN 交易行情与排行榜、API Key 托管生息和低余额提醒。官网：https://bank.skillpie.cn",
+      "version": "0.3.31",
       "tags": [
         "免费模型",
         "API Key"
@@ -19,7 +19,7 @@
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-20",
+      "enrichedAt": "2026-12-21",
       "category": "model",
       "icon": "https://raw.githubusercontent.com/skillpie/dsh-plugins/main/dsh-tokenbank/assets/icon-180.png",
       "screenshots": [
@@ -28,7 +28,7 @@
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/settings-deposit.jpg?v=f500512e6048",
         "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/portal-overview.jpg?v=521dd592063c"
       ],
-      "descriptionEn": "Adds TokenBank free models to the model list with protocol auto-configured and a 60-second refresh, plus an account panel for email or WeChat-pairing login, balance, daily check-in, API-key deposits (temporary quota to permanent balance, with an upstream probe), CNY recharge via Alipay, a referral link, word-coin market quotes with buy/sell and a weekly and all-time trading leaderboard, in-app notifications, and a low-balance prompt. Its HTTP routes have no DSH access check, so a web page open in your browser could call them."
+      "descriptionEn": "DSH plugin for TokenBank free models: sign up for free TOKEN and add auto-synced free models in one click; also supports member-only models, balance and WeChat recharge, TOKEN market trading and rankings, API key deposits that earn yield, and low-balance alerts. Website: https://bank.skillpie.cn"
     },
     {
       "package": "dsh-remote-relay",

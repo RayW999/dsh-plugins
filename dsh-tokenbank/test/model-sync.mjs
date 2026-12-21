@@ -1,7 +1,7 @@
 // 点击模型菜单「模型」行立即同步模型的冒烟:桩 React/document/fetch/remote,
 // 验证 ① 捕获阶段监听的注册与释放 ② 点「模型」行触发 status→gateway-models→credentials.set→settings.mutate
 // ③ 每次点击都查(不节流) ④ 与已存 profile 一致时跳过 settings 写入 ⑤ 一级触发器/其它行/未登录不动作 ⑥ revision 来自数组形 namespaces
-// ⑦ 会员模型标签(刷新后挂载即拉目录补标签,失败可重试;memberOnly 只进 <style> 的 ::after 规则,不进 provider profile;
+// ⑦ 模型标签(刷新后挂载即拉目录补标签,失败可重试;memberOnly/shared 只进 <style> 的 ::after 规则,不进 provider profile;
 //    语言切换/目录变化会重写,dispose 移除)。
 import fs from 'node:fs'
 import assert from 'node:assert'
@@ -44,8 +44,8 @@ let currentAccessKey = 'key-1'
 let storedProvider = undefined // describe 返回的 providers.tokenbank
 let gatewayBaseURL = 'https://gw'
 let gatewayProtocol = 'openai-completions'
-// glm-vip 是会员专享模型:host 半在条目上带 memberOnly,客户端只拿它生成标签
-let gatewayModels = [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'], memberOnly: true }]
+// host 半用 memberOnly / shared 标明两类模型,客户端只拿它们生成标签
+let gatewayModels = [{ id: 'glm-4', input: ['text'], shared: true }, { id: 'glm-vip', input: ['text'], memberOnly: true }]
 let failGatewayOnce = false // 置 true 时下一次 gateway-models 请求失败
 globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body)
@@ -80,10 +80,11 @@ const effects = []
 const components = {} // 槽 id → 组件函数(桩 React 下直接调用即可跑 mount effect)
 const localeListeners = new Set() // ctx.locale.subscribe 的监听(语言切换/词典登记时通知)
 let memberLabel = '会员' // bind(NS)('memberTag') 的返回值
+let sharedLabel = '共享' // bind(NS)('sharedTag') 的返回值
 const ctx = {
   locale: {
     register: () => {},
-    bind: () => (k) => (k === 'memberTag' ? memberLabel : k),
+    bind: () => (k) => (k === 'memberTag' ? memberLabel : k === 'sharedTag' ? sharedLabel : k),
     subscribe(fn) { localeListeners.add(fn); return () => localeListeners.delete(fn) },
   },
   slots: { inject(n, fn) { fn() }, register(desc, Comp) { components[desc.id] = Comp } },
@@ -112,11 +113,13 @@ const clickListener = () => listeners.find((l) => l.type === 'click' && l.captur
 // hit=false 模拟点击目标不在任何 menuitem 里(一级触发器/页面其它区域);rowText 是行内第一个 span 的文案
 const fire = (rowText, hit = true) => clickListener().fn({ target: { closest: (sel) => (hit && sel === 'button[role="menuitem"]' ? { querySelector: (s) => (s === 'span' ? { textContent: rowText } : null) } : null) } })
 
-/* 会员标签断言用的辅助:<style id="tb-member-tag-style"> 的文本应等于「选择器列表 + 声明块」 */
+/* 模型标签断言用的辅助:<style id="tb-member-tag-style"> 的文本应等于两条「选择器列表 + 声明块」 */
 const memberStyle = () => created.find((el) => el.tag === 'style' && el.id === 'tb-member-tag-style')
-const memberSelectors = (...ids) => ids.map((id) => `span[data-provider-id="tokenbank"][data-model-id="${id}"]:not([class*=triggerLabel])::after`).join(',')
-const memberBlock = (label) => `{content:"${label}";display:inline-block;flex:none;margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;line-height:16px;font-weight:600;font-style:normal;letter-spacing:0;text-align:center;color:#fff;background:#ff4f1f;white-space:nowrap;vertical-align:baseline;position:relative;top:-0.05em}`
-const memberRule = (label, ...ids) => memberSelectors(...(['glm-vip', ...ids])) + memberBlock(label)
+const tagSelectors = (...ids) => ids.map((id) => `span[data-provider-id="tokenbank"][data-model-id="${id}"]:not([class*=triggerLabel]):not([class*=triggerLabel] *)::after`).join(',')
+const tagBase = ';display:inline-block;flex:none;margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;line-height:16px;font-style:normal;letter-spacing:0;text-align:center;white-space:nowrap;vertical-align:baseline;position:relative;top:-0.05em'
+const memberRule = (label, ids = ['glm-vip']) => ids.length ? tagSelectors(...ids) + `{content:"${label}"${tagBase};font-weight:600;color:#fff;background:#ff4f1f}` : ''
+const sharedRule = (label, ids = ['glm-4']) => ids.length ? tagSelectors(...ids) + `{content:"${label}"${tagBase};font-weight:500;color:var(--dsw-alias-state-business-primary,#2563eb);background:var(--dsw-alias-state-business-tertiary,#e8f1ff)}` : ''
+const modelTags = (member, shared, memberIds = ['glm-vip'], sharedIds = ['glm-4']) => [memberRule(member, memberIds), sharedRule(shared, sharedIds)].filter(Boolean).join('\n')
 
 /* ① 注册捕获阶段监听 */
 assert(clickListener(), 'apply 应在 document 上注册捕获阶段 click 监听')
@@ -146,7 +149,7 @@ components['dsh-tokenbank-entry']()
 await drain()
 // 已登录状态下挂载本就有两次 status(挂载查询 + 登录态刷新余额)
 assert.deepEqual(calls, ['status', 'status', 'gateway-models'], '上次没拉到目录,再次挂载应重试')
-assert.equal(memberStyle().textContent, memberRule('会员'), '刷新页面后首次挂载就应出会员标签,不必等点击模型选择器')
+assert.equal(memberStyle().textContent, modelTags('会员', '共享'), '刷新页面后首次挂载就应出会员/共享标签,不必等点击模型选择器')
 calls.length = 0
 components['dsh-tokenbank-entry']()
 await drain()
@@ -160,7 +163,7 @@ assert.deepEqual(calls, [
   'status', 'gateway-models', 'credentials.set:TOKENBANK_API_KEY=key-1', 'settings.mutate:llm-pi-ai:providers/tokenbank@7',
 ], '点「模型」行应触发 status→gateway-models→credentials.set→settings.mutate,且 expectedRevision=7')
 
-/* ⑦ 会员标签:memberOnly 只进 <style> 的 ::after 规则,不进 provider profile */
+/* ⑦ 模型标签:memberOnly/shared 只进 <style> 的 ::after 规则,不进 provider profile */
 assert.deepEqual(mutations.at(-1).models, [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'] }], 'memberOnly 不得进入 provider profile')
 assert.equal(mutations.at(-1).baseURL, 'https://gw/v1', 'OpenAI completions 应补上网关 /v1 路径')
 
@@ -243,22 +246,30 @@ gatewayProtocol = 'openai-completions'
 const disposers = effects.map((f) => f()).filter((x) => typeof x === 'function')
 assert.equal(localeListeners.size, 1, 'apply 应订阅语言变化以重写会员标签')
 memberLabel = 'Member'
+sharedLabel = 'Shared'
 for (const fn of localeListeners) fn()
-assert.equal(memberStyle().textContent, memberRule('Member'), '界面语言切换后标签文案应重写')
+assert.equal(memberStyle().textContent, modelTags('Member', 'Shared'), '界面语言切换后两款标签文案应重写')
 
 loggedIn = true
-gatewayModels = [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'], memberOnly: true }, { id: 'glm-vip-2', input: ['text'], memberOnly: true }]
+gatewayModels = [{ id: 'glm-4', input: ['text'], shared: true }, { id: 'glm-vip', input: ['text'], memberOnly: true }, { id: 'glm-vip-2', input: ['text'], memberOnly: true }]
 storedProvider = undefined
 fire('模型')
 await drain()
-assert.equal(memberStyle().textContent, memberRule('Member', 'glm-vip-2'), '多个会员模型共用一条规则,每个模型一个选择器')
+assert.equal(memberStyle().textContent, modelTags('Member', 'Shared', ['glm-vip', 'glm-vip-2']), '多个会员模型共用一条规则,每个模型一个选择器')
 
-/* 目录里不再有会员模型(换了账号/分组调整)→ 样式清空 */
-gatewayModels = [{ id: 'glm-4', input: ['text'] }]
+/* 目录里不再有会员模型(换了账号/分组调整)→ 会员标签清掉,普通模型仍显示共享 */
+gatewayModels = [{ id: 'glm-4', input: ['text'], shared: true }]
 storedProvider = undefined
 fire('Model')
 await drain()
-assert.equal(memberStyle().textContent, '', '目录里没有会员模型时标签样式应清空')
+assert.equal(memberStyle().textContent, modelTags('Member', 'Shared', [], ['glm-4']), '没有会员模型时只保留共享标签')
+
+/* /v1/models 回落列表没有分类字段:不能把未知模型猜成共享或会员 */
+gatewayModels = [{ id: 'glm-4', input: ['text'] }, { id: 'glm-vip', input: ['text'] }]
+storedProvider = undefined
+fire('Model')
+await drain()
+assert.equal(memberStyle().textContent, '', '目录未带分类信息时两款标签都不显示')
 
 /* ① dispose 释放监听、样式与 locale 订阅 */
 for (const d of disposers) d()
