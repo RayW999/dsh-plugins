@@ -35,7 +35,7 @@ Add skillpie/dsh-plugins#dsh-coupons
 
 Adds `skillpie/dsh-plugins#dsh-coupons` (WeCoupons) to the list under `ui`.
 
-[WeCoupons](https://github.com/skillpie/dsh-plugins/tree/main/dsh-coupons) is a WeChat ClawBot coupon assistant for the DSH sidebar. After signing in with WeChat and binding a ClawBot, users can browse recommended deals, view Taobao and JD orders and points, redeem points to WeChat Wallet, and manage the bot welcome message and binding through the author-operated `coupons.skillpie.cn` service.
+[WeCoupons](https://github.com/skillpie/dsh-plugins/tree/main/dsh-coupons) is a WeChat ClawBot coupon assistant for the DSH sidebar. After signing in with WeChat and binding a ClawBot, users can browse recommended deals, view Taobao and JD orders and points, redeem points to WeChat Wallet, and manage the bot welcome message and binding through the author-operated `wecoup.skillpie.cn` service.
 
 The entry file is:
 

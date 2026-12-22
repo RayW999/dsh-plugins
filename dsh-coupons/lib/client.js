@@ -644,6 +644,25 @@ img.cpn-promoThumb{cursor:zoom-in}
         });
     }
 
+    // 面板切走后会卸载重挂：先用上次 /me 确认过的账号垫一个首页，数据回来再校准。
+    const ACCOUNTS_HINT_KEY = "dsh-coupons.accounts";
+
+    function readAccountsHint() {
+      try {
+        const parsed = JSON.parse(sessionStorage.getItem(ACCOUNTS_HINT_KEY) || "null");
+        return Array.isArray(parsed) ? parsed.filter((account) => account && account.userId) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeAccountsHint(accounts) {
+      try {
+        if (Array.isArray(accounts) && accounts.length) sessionStorage.setItem(ACCOUNTS_HINT_KEY, JSON.stringify(accounts));
+        else sessionStorage.removeItem(ACCOUNTS_HINT_KEY);
+      } catch {}
+    }
+
     function fmtTime(ms) {
       if (!ms) return "—";
       try {
@@ -653,7 +672,7 @@ img.cpn-promoThumb{cursor:zoom-in}
       }
     }
 
-    /* ── 侧栏图标（与 icon.svg 同款：会聊天的券） ─────────────────── */
+    /* ── 侧栏图标（与 icon.svg 同款：票券 + ClawBot 双眼） ─────────── */
 
     const GLYPH_TICKET = "M8.5 5H27a5 5 0 0 1 5 5v4.2a3 3 0 0 0 0 6V23a5 5 0 0 1-5 5h-8.5C15.8 30.8 11 32.7 5 33.5c2.8-2 4.7-3.7 5.5-5.5H8.5a5 5 0 0 1-5-5v-2.8a3 3 0 0 0 0-6V10a5 5 0 0 1 5-5Z";
 
@@ -671,7 +690,6 @@ img.cpn-promoThumb{cursor:zoom-in}
         ),
         h("circle", { cx: 12.3, cy: 14.5, r: 1.45, fill: "currentColor" }),
         h("circle", { cx: 18.2, cy: 14.5, r: 1.45, fill: "currentColor" }),
-        h("path", { d: "M12.7 18.1c.9 1.9 2.3 2.8 3.9 2.8 1.7 0 3.1-.9 4-2.8", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" }),
         h(
           "g",
           { stroke: "currentColor", strokeWidth: 1.55, strokeLinecap: "round", strokeLinejoin: "round" },
@@ -720,13 +738,13 @@ img.cpn-promoThumb{cursor:zoom-in}
           ? h(
               "div",
               { className: "cpn-menu", role: "menu" },
-              h("button", { type: "button", className: "cpn-menuItem", role: "menuitem", onClick: () => { setOpen(false); window.open("https://coupons.skillpie.cn/", "_blank", "noopener"); } }, t("enterSite")),
+              h("button", { type: "button", className: "cpn-menuItem", role: "menuitem", onClick: () => { setOpen(false); window.open("https://wecoup.skillpie.cn/", "_blank", "noopener"); } }, t("enterSite")),
             )
           : null,
       );
     }
 
-    /* 官网同款 Logo：会聊天的券（聊天票券 + ClawBot 双眼），仅用于页头。 */
+    /* 官网同款 Logo：ClawBot 红票券（红气泡、白眼、无嘴），仅用于页头。 */
     function BrandLogo({ size = 22 }) {
       const id = "dsh-coupons-logo";
       return h(
@@ -738,20 +756,20 @@ img.cpn-promoThumb{cursor:zoom-in}
           h(
             "linearGradient",
             { id: `${id}-bg`, x1: 120, y1: 60, x2: 930, y2: 980, gradientUnits: "userSpaceOnUse" },
-            h("stop", { offset: 0, stopColor: "#22CA7C" }),
-            h("stop", { offset: 0.48, stopColor: "#0CA562" }),
-            h("stop", { offset: 1, stopColor: "#077C4D" }),
+            h("stop", { offset: 0, stopColor: "#5ADFA6" }),
+            h("stop", { offset: 0.48, stopColor: "#20C787" }),
+            h("stop", { offset: 1, stopColor: "#0EA56E" }),
           ),
           h(
             "radialGradient",
             { id: `${id}-glow`, cx: 0, cy: 0, r: 1, gradientUnits: "userSpaceOnUse", gradientTransform: "translate(200 130) rotate(38) scale(660 600)" },
-            h("stop", { offset: 0, stopColor: "#9BF8C6", stopOpacity: 0.42 }),
-            h("stop", { offset: 1, stopColor: "#9BF8C6", stopOpacity: 0 }),
+            h("stop", { offset: 0, stopColor: "#C9FFE2", stopOpacity: 0.32 }),
+            h("stop", { offset: 1, stopColor: "#C9FFE2", stopOpacity: 0 }),
           ),
           h(
             "filter",
             { id: `${id}-shadow`, x: "-15%", y: "-15%", width: "130%", height: "150%" },
-            h("feDropShadow", { dx: 0, dy: 22, stdDeviation: 22, floodColor: "#033D25", floodOpacity: 0.32 }),
+            h("feDropShadow", { dx: 0, dy: 22, stdDeviation: 22, floodColor: "#0A5137", floodOpacity: 0.34 }),
           ),
           h(
             "mask",
@@ -773,21 +791,20 @@ img.cpn-promoThumb{cursor:zoom-in}
             h(
               "g",
               { mask: `url(#${id}-bubble)` },
-              h("rect", { x: 186, y: 216, width: 652, height: 518, rx: 118, fill: "#FFF8E9" }),
-              h("path", { d: "M300 700C286 760 250 808 184 846C300 844 392 812 468 734Z", fill: "#FFF8E9" }),
+              h("rect", { x: 186, y: 216, width: 652, height: 518, rx: 118, fill: "#E14948" }),
+              h("path", { d: "M300 700C286 760 250 808 184 846C300 844 392 812 468 734Z", fill: "#E14948" }),
             ),
           ),
-          h("circle", { cx: 366, cy: 404, r: 31, fill: "#0A5B3D" }),
-          h("circle", { cx: 488, cy: 404, r: 31, fill: "#0A5B3D" }),
-          h("path", { d: "M362 478C390 514 464 514 492 478", fill: "none", stroke: "#0A5B3D", strokeWidth: 30, strokeLinecap: "round" }),
+          h("circle", { cx: 366, cy: 404, r: 31, fill: "#FFFFFF" }),
+          h("circle", { cx: 488, cy: 404, r: 31, fill: "#FFFFFF" }),
           h(
             "g",
-            { fill: "#0B8D5A", opacity: 0.55 },
+            { fill: "#FFF8E9", opacity: 0.5 },
             [300, 344, 388, 432, 476, 520, 564, 608, 652].map((cy) => h("circle", { key: cy, cx: 653, cy, r: 8 })),
           ),
           h(
             "g",
-            { fill: "none", stroke: "#FF7657", strokeWidth: 21, strokeLinecap: "round", strokeLinejoin: "round" },
+            { fill: "none", stroke: "#FFF8E9", strokeWidth: 21, strokeLinecap: "round", strokeLinejoin: "round" },
             h("path", { d: "M707 380L746 446L785 380" }),
             h("path", { d: "M746 446V544" }),
             h("path", { d: "M712 474H780" }),
@@ -817,7 +834,7 @@ img.cpn-promoThumb{cursor:zoom-in}
     }
 
     function useStatus() {
-      const [data, setData] = React.useState({ status: null, logs: [], accounts: [], bindUrl: "", error: "", loading: true });
+      const [data, setData] = React.useState(() => ({ status: null, logs: [], accounts: readAccountsHint(), bindUrl: "", error: "", loading: true }));
       const delayRef = React.useRef(POLL_MS);
       React.useEffect(() => {
         let cancelled = false;
@@ -828,11 +845,12 @@ img.cpn-promoThumb{cursor:zoom-in}
             if (cancelled) return;
             const logins = (statusRes.status && statusRes.status.logins) || [];
             delayRef.current = logins.length ? POLL_LOGIN_MS : POLL_MS;
+            if (Array.isArray(meRes.accounts)) writeAccountsHint(meRes.accounts);
             setData((prev) => ({
               ...prev,
               status: statusRes.status,
               logs: logsRes.logs || [],
-              accounts: meRes.accounts || prev.accounts,
+              accounts: Array.isArray(meRes.accounts) ? meRes.accounts : prev.accounts,
               bindUrl: prev.bindUrl,
               error: "",
               loading: false,
@@ -1445,6 +1463,7 @@ img.cpn-promoThumb{cursor:zoom-in}
       const me = data.accounts[0] || null;
       const overviewUserId = me ? me.userId : "";
       const [overview, setOverview] = React.useState(null);
+      const [overviewOwner, setOverviewOwner] = React.useState("");
       const [recommend, setRecommend] = React.useState(null);
       const [recommendLoading, setRecommendLoading] = React.useState(false);
       const [refreshKey, setRefreshKey] = React.useState(0);
@@ -1453,7 +1472,7 @@ img.cpn-promoThumb{cursor:zoom-in}
       const [drafts, setDrafts] = React.useState({});
       const [loginOpen, setLoginOpen] = React.useState(false);
       const [loginCopied, setLoginCopied] = React.useState(null);
-      const loginUrl = "https://coupons.skillpie.cn/api/auth/login";
+      const loginUrl = "https://wecoup.skillpie.cn/api/auth/login";
       const copyLogin = () => {
         setLoginCopied(null);
         copyToClipboard(loginUrl).then((ok) => setLoginCopied(Boolean(ok))).catch(() => setLoginCopied(false));
@@ -1480,7 +1499,10 @@ img.cpn-promoThumb{cursor:zoom-in}
         const load = () =>
           api({ action: "overview", userId: overviewUserId })
             .then((res) => {
-              if (!cancelled) setOverview(res);
+              if (!cancelled) {
+                setOverview(res);
+                setOverviewOwner(overviewUserId);
+              }
             })
             .catch(() => {});
         load();
@@ -1513,6 +1535,8 @@ img.cpn-promoThumb{cursor:zoom-in}
       }, [toast]);
 
       const logins = (status && status.logins) || [];
+      // 账号切换时旧账号的 overview 不能继续挂在界面上，等新账号的数据回来再显示。
+      const currentOverview = overview && overviewOwner === overviewUserId ? overview : null;
 
       function act(name, body, after) {
         setBusy(name);
@@ -1582,9 +1606,9 @@ img.cpn-promoThumb{cursor:zoom-in}
               h(
                 "div",
                 { className: "cpn-homeRight" },
-                h(PointsCard, { summary: overview && overview.summary, account: me, loading: !overview, onRedeemed: () => setRefreshKey((key) => key + 1) }),
+                h(PointsCard, { summary: currentOverview && currentOverview.summary, account: me, loading: !currentOverview, onRedeemed: () => setRefreshKey((key) => key + 1) }),
                 h(GuideCard, null),
-                h(OrdersCard, { orders: overview ? overview.orders : null }),
+                h(OrdersCard, { orders: currentOverview ? currentOverview.orders : null }),
               ),
             ),
             toast && h(Banner, { kind: toast.kind }, toast.text),

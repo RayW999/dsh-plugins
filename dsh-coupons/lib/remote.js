@@ -1,6 +1,6 @@
 /**
  * 远端服务端客户端：面板动作全部转发到独立部署的查券服务端
- * （/Users/jensen/Projects/coupons，https://coupons.skillpie.cn）。
+ * （/Users/jensen/Projects/coupons，https://wecoup.skillpie.cn）。
  * 服务端是多租户形态：租户 = skillpie 账号，bot 凭证按 botId 存；
  * 扫码绑定在网页端（serverUrl/）完成，插件面板只做管理/监控。
  * 管理面路由：GET /api/status、GET /api/logs、POST /api/bots/<botId>/(unbind|settings|welcome/resend)。

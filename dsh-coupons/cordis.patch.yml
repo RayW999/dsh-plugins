@@ -2,5 +2,5 @@
     - id: dsh-coupons
       name: "dsh-coupons"
       config:
-        serverUrl: "https://coupons.skillpie.cn"
+        serverUrl: "https://wecoup.skillpie.cn"
         adminToken: "8afbfa2ce6d9199e9d06084edcb52d0b"

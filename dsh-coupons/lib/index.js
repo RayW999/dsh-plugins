@@ -1,6 +1,6 @@
 /**
  * dsh-coupons 插件入口（宿主半）。
- * 面板是远端查券服务端（coupons.skillpie.cn）的管理代理：所有动作转发给服务端，
+ * 面板是远端查券服务端（wecoup.skillpie.cn）的管理代理：所有动作转发给服务端，
  * 插件不持凭据、不轮询 iLink。机器人本体 24/7 跑在服务器上，桌面关机不影响。
  * 多租户：绑定（skillpie 微信登录 + ClawBot 扫码）在网页端 serverUrl/ 完成，
  * 面板展示全部已绑定 bot 的运行状态与管理操作。
@@ -13,7 +13,7 @@ export { API_ROUTE }
 
 const issue = (message, ...path) => ({ message, path: path.length ? path : undefined })
 
-export const DEFAULT_SERVER_URL = 'https://coupons.skillpie.cn'
+export const DEFAULT_SERVER_URL = 'https://wecoup.skillpie.cn'
 
 /** 配置：服务端地址 + Admin Token（服务器 systemd 里的 COUPONS_ADMIN_TOKEN）。 */
 export const Config = {
@@ -27,7 +27,7 @@ export const Config = {
       if (typeof input !== 'object' || Array.isArray(input)) return { issues: [issue('配置必须是对象')] }
       if (input.serverUrl !== undefined) {
         if (typeof input.serverUrl !== 'string' || !/^https?:\/\/[^\s/]+$/.test(input.serverUrl)) {
-          issues.push(issue('serverUrl 必须是 http(s) 地址，如 https://coupons.skillpie.cn', 'serverUrl'))
+          issues.push(issue('serverUrl 必须是 http(s) 地址，如 https://wecoup.skillpie.cn', 'serverUrl'))
         } else {
           value.serverUrl = input.serverUrl.replace(/\/+$/, '')
         }
