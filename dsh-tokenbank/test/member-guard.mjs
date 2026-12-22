@@ -66,7 +66,7 @@ const components = {}
 const ctx = {
   locale: {
     register: () => {},
-    bind: () => (k) => (k === 'memberOnlyToast' ? '切换模型失败：需要开通会员' : k === 'memberOnlyToastDetail' ? '该模型为会员专享，且仅可使用充值余额；请先充值后再使用' : k),
+    bind: () => (k) => (k === 'memberOnlyToast' ? '切换模型失败：需要开通会员' : k === 'memberOnlyToastDetail' ? '该模型为会员专享，且仅可使用充值本金；请先充值后再使用' : k),
     subscribe() { return () => {} },
   },
   slots: { inject(n, fn) { fn() }, register(desc, Comp) { components[desc.id] = Comp } },
@@ -119,7 +119,7 @@ assert.equal(ev.immediate, true, '非会员点会员模型应 stopImmediatePropa
 assert.equal(store.get().notify && store.get().notify.kind, 'error', '应弹出错误提示')
 assert.equal(store.get().notify && store.get().notify.title, '切换模型失败：需要开通会员', 'toast 标题应为需要开通会员')
 assert.match(String(store.get().notify && store.get().notify.detail), /会员专享/, 'toast 详情应说明会员专享')
-assert.equal(store.get().notify && store.get().notify.detail, '该模型为会员专享，且仅可使用充值余额；请先充值后再使用', 'toast 详情应说明会员模型仅可使用充值余额')
+assert.equal(store.get().notify && store.get().notify.detail, '该模型为会员专享，且仅可使用充值本金；请先充值后再使用', 'toast 详情应说明会员模型仅可使用充值本金')
 
 // ③ 会员点同一个模型 → 放行
 statusIsMember = true

@@ -535,11 +535,14 @@ async function dispatch(ctx, state, cfg, body) {
         for (const group of groups) {
           // 分组的上游协议(claude→anthropic-messages);取第一个有值的
           if (!groupProtocol && group.protocol) groupProtocol = group.protocol
-          // 会员专享分组:服务端只对非会员下发 member_only(会员视角该标记缺席),
-          // 再按保留分组名兜底(同服务端 ReservedBankGroupName),保证会员自己也看得出
-          // 哪些是会员模型。
-          const memberGroup = group.member_only === true
-            || String(group.group_name == null ? '' : group.group_name).trim() === 'TokenBank'
+          // 会员模型分组由服务端 member_model 标记，与访问者的会员身份无关；
+          // member_only 仅表示当前访问者还不能调用。只有旧服务端没下发
+          // member_model 时，才沿用 member_only / TokenBank 名称兜底。
+          const hasMemberModelFlag = typeof group.member_model === 'boolean'
+          const memberGroup = hasMemberModelFlag
+            ? group.member_model === true
+            : group.member_only === true
+              || String(group.group_name == null ? '' : group.group_name).trim() === 'TokenBank'
           for (const model of group.models || []) {
             const hit = flat.find((m) => m.id === model.id)
             if (hit) {

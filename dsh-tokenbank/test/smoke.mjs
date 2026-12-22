@@ -417,7 +417,7 @@ try {
   // ① 非会员视角(服务端下发 member_only);同一模型还配在普通分组 → 不算会员专属
   portalCatalog = [
     { group_id: 1, group_name: 'BigModel', protocol: 'anthropic-messages', models: [{ id: 'glm-5.3-flash' }, { id: 'glm-shared' }] },
-    { group_id: 2, group_name: 'TokenBank', protocol: 'anthropic-messages', member_only: true, models: [{ id: 'glm-vip' }, { id: 'glm-shared' }] },
+    { group_id: 2, group_name: 'TokenBank', protocol: 'anthropic-messages', member_model: true, member_only: true, models: [{ id: 'glm-vip' }, { id: 'glm-shared' }] },
   ]
   gatewayModelIds = ['glm-5.3-flash', 'glm-shared', 'glm-vip']
   const flagged = await dispatch({ action: 'gateway-models' })
@@ -425,18 +425,37 @@ try {
     ['glm-5.3-flash', false, true], ['glm-shared', false, true], ['glm-vip', true, false],
   ], '会员专享模型带 memberOnly,普通分组(含跨分组同款)带 shared')
   assert.equal(flagged.protocol, 'anthropic-messages')
-  // ② 会员视角:服务端不下发 member_only,按保留分组名兜底;后出现的普通分组会摘掉标签
+  // ② 会员视角:member_model 与访问者身份无关;不再按固定分组名判断;后出现的普通分组会摘掉标签
   portalCatalog = [
-    { group_id: 2, group_name: 'TokenBank', models: [{ id: 'glm-vip' }, { id: 'glm-shared' }] },
-    { group_id: 3, group_name: 'BigModel Pro', member_only: false, models: [{ id: 'glm-pro' }, { id: 'glm-shared' }] },
+    { group_id: 2, group_name: 'TokenHub', member_model: true, models: [{ id: 'glm-vip' }, { id: 'glm-shared' }] },
+    { group_id: 3, group_name: 'BigModel Pro', member_model: false, models: [{ id: 'glm-pro' }, { id: 'glm-shared' }] },
   ]
   gatewayModelIds = ['glm-vip', 'glm-shared', 'glm-pro']
   const memberView = await dispatch({ action: 'gateway-models' })
   assert.deepEqual(memberView.models.map((m) => [m.id, m.memberOnly === true, m.shared === true]), [
     ['glm-vip', true, false], ['glm-shared', false, true], ['glm-pro', false, true],
-  ], '会员视角按保留分组名识别会员模型,普通分组里的同款模型标为共享')
+  ], '会员视角按 member_model 识别会员模型,普通分组里的同款模型标为共享')
   assert.ok(memberView.models.every((m) => m.memberOnly === true ? !('shared' in m) : m.shared === true), '普通模型明确带 shared,与 memberOnly 互斥')
-  // ③ 网关 /v1/models 没列出的会员模型照旧被过滤(标签依赖服务端把会员模型放出来)
+  // ③ 新服务端显式 member_model=false:即使分组名仍叫 TokenBank 也不再兜底识别为会员模型
+  portalCatalog = [
+    { group_id: 2, group_name: 'TokenBank', member_model: false, models: [{ id: 'glm-vip' }] },
+  ]
+  gatewayModelIds = ['glm-vip']
+  const unflagged = await dispatch({ action: 'gateway-models' })
+  assert.deepEqual(unflagged.models.map((m) => [m.id, m.memberOnly === true, m.shared === true]), [
+    ['glm-vip', false, true],
+  ], 'member_model=false 时不再按固定分组名 TokenBank 兜底')
+  // ④ 旧服务端兼容:没有 member_model 字段时才按 member_only / TokenBank 名称兜底
+  portalCatalog = [
+    { group_id: 2, group_name: 'TokenBank', models: [{ id: 'glm-vip' }] },
+    { group_id: 3, group_name: 'BigModel Pro', member_only: true, models: [{ id: 'glm-vip2' }] },
+  ]
+  gatewayModelIds = ['glm-vip', 'glm-vip2']
+  const legacyMemberView = await dispatch({ action: 'gateway-models' })
+  assert.deepEqual(legacyMemberView.models.map((m) => [m.id, m.memberOnly === true, m.shared === true]), [
+    ['glm-vip', true, false], ['glm-vip2', true, false],
+  ], '旧服务端缺 member_model 时仍可按旧规则识别会员模型')
+  // ⑤ 网关 /v1/models 没列出的会员模型照旧被过滤(标签依赖服务端把会员模型放出来)
   portalCatalog = [{ group_id: 2, group_name: 'TokenBank', member_only: true, models: [{ id: 'glm-vip' }, { id: 'glm-vip-no-cred' }] }]
   gatewayModelIds = ['glm-vip']
   const noCred = await dispatch({ action: 'gateway-models' })

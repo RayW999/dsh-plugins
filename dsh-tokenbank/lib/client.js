@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
       memberTag: '会员',
       sharedTag: '共享',
       memberOnlyToast: '切换模型失败：需要开通会员',
-      memberOnlyToastDetail: '该模型为会员专享，且仅可使用充值余额；请先充值后再使用',
+      memberOnlyToastDetail: '该模型为会员专享，且仅可使用充值本金；请先充值后再使用',
       reload: '刷新',
       recharge: '充值',
       rechargeTip: '全网最低价：￥10 ≈ 3846万 TOKEN，比官方与中转站省 10%~25%；微信扫码支付秒到账，充值本金永久有效，充值赠送暂不自动失效。',
@@ -328,7 +328,7 @@ window.__ModuleLoader__.load({
       memberTag: 'VIP',
       sharedTag: 'Shared',
       memberOnlyToast: 'Model switch failed — membership required',
-      memberOnlyToastDetail: 'This model is reserved for members and only paid balance can be used. Please top up first.',
+      memberOnlyToastDetail: 'This model is reserved for members and only paid principal can be used. Please top up first.',
       reload: 'Reload',
       recharge: 'Recharge',
       depositManage: 'Manage keys',
@@ -568,7 +568,7 @@ window.__ModuleLoader__.load({
       }
       // status 响应带回会员身份;缓存到 tbStore,供模型菜单点击拦截做同步判断
       if (typeof payload.isMember === 'boolean') {
-        // 会员模型仅可用充值余额；status 连同余额桶返回，缓存给模型菜单点击拦截使用
+        // 会员模型仅可用充值本金；status 连同余额桶返回，缓存给模型菜单点击拦截使用
         var memberPatch = { isMember: payload.isMember, memberPaidBalanceNanoUSD: null }
         if (payload.account && typeof payload.account.paid_balance_nano_usd === 'number') {
           memberPatch.memberPaidBalanceNanoUSD = payload.account.paid_balance_nano_usd
@@ -1888,10 +1888,14 @@ window.__ModuleLoader__.load({
     }
 
     /** 托管分组选项:portal-models 目录按 group_id 去重只取分组;目录为空降级 /groups。
-     * 平台自留的 TokenBank 池分组不接收用户托管,任何来源都过滤掉。 */
+     * 会员模型分组不接收用户托管,优先按服务端 member_model 判断（旧服务端才按名称兜底）。 */
     function fetchGroupOptions() {
-      var reserved = { TokenBank: true }
-      var pick = function (id, label) { return reserved[label] ? null : { id: id, label: label } }
+      var isMemberModelGroup = function (group) {
+        if (typeof group.member_model === 'boolean') return group.member_model
+        return group.member_only === true
+          || String(group.group_name == null ? '' : group.group_name).trim() === 'TokenBank'
+      }
+      var pick = function (id, label) { return { id: id, label: label } }
       return api('portal-models').then(function (res) {
         var catalog = (res && res.models) || []
         var seen = {}
@@ -1899,8 +1903,8 @@ window.__ModuleLoader__.load({
         catalog.forEach(function (g) {
           if (!g || g.group_id == null || seen[g.group_id]) return
           seen[g.group_id] = true
-          var opt = pick(g.group_id, String(g.group_name || ('分组 #' + g.group_id)))
-          if (opt) list.push(opt)
+          if (isMemberModelGroup(g)) return
+          list.push(pick(g.group_id, String(g.group_name || ('分组 #' + g.group_id))))
         })
         if (!list.length) throw new Error('empty catalog')
         return list
@@ -1908,7 +1912,7 @@ window.__ModuleLoader__.load({
         return api('groups').then(function (res) {
           return ((res && res.groups) || []).map(function (g) {
             return pick(g.id, String(g.name || ('分组 #' + g.id)))
-          }).filter(Boolean)
+          })
         })
       })
     }
@@ -3277,7 +3281,7 @@ window.__ModuleLoader__.load({
       if (snap.loggedIn === false) return null // 未登录 TokenBank 门户:托管无从谈起,不显示按钮
 
       var busy = React.useState(false)
-      var deposited = React.useState(null) // null=未知,{depositId}
+      var deposited = React.useState(null) // null=未知,{depositId,status}
 
       var anchorRef = React.useRef(null)
 
@@ -3289,7 +3293,7 @@ window.__ModuleLoader__.load({
       React.useEffect(function () {
         var stopped = false
         api('deposit-state', { ref: credentialRef() }).then(function (data) {
-          if (!stopped) deposited[1](data.deposited ? { depositId: data.depositId } : null)
+          if (!stopped) deposited[1](data.deposited ? { depositId: data.depositId, status: data.status || 'active' } : null)
         }).catch(function () { if (!stopped) deposited[1](null) })
         return function () { stopped = true }
       }, [])
@@ -3305,7 +3309,7 @@ window.__ModuleLoader__.load({
             var detail = res.probe && (res.probe.detail || res.probe.reason)
             tbStore.set({ notify: { kind: 'error', title: pageT('probeFailed'), detail: detail ? String(detail) : '' } })
           } else {
-            deposited[1]({ depositId: null })
+            deposited[1]({ depositId: null, status: 'active' })
             var ok = pageT('depositDone')
             if (res.probe && res.probe.outcome === 'inconclusive') ok += '(' + pageT('probeInconclusive') + ')'
             if (res.result && res.result.deposits) ok += '\n' + pageT('modelListCount').replace('{n}', String(res.result.deposits))
@@ -3320,19 +3324,37 @@ window.__ModuleLoader__.load({
       var cancel = React.useCallback(async function () {
         busy[1](true)
         try {
-          var state = deposited[0]
-          if (state && state.depositId != null) {
-            await api('deposits-remove', { id: state.depositId })
-          } else {
-            // 状态未知时按掩码兜底查一次再撤
+          var state = depositedRef.current
+          if (!state || state.depositId == null) {
+            // 状态未知时按掩码兜底查一次再取消托管
             var st = await api('deposit-state', { ref: credentialRef() })
-            if (st.deposited && st.depositId != null) await api('deposits-remove', { id: st.depositId })
-            else throw new Error(pageT('depositDone'))
+            if (st.deposited && st.depositId != null) state = { depositId: st.depositId, status: st.status || 'active' }
           }
-          deposited[1](null)
+          if (!state || state.depositId == null) throw new Error(pageT('depositDone'))
+          await api('deposits-status', { id: state.depositId, enabled: false })
+          deposited[1]({ depositId: state.depositId, status: 'disabled' })
           tbStore.set({ notify: { kind: 'success', title: pageT('depositCancelled'), detail: '' } })
         } catch (err) {
           tbStore.set({ notify: { kind: 'error', title: pageT('depositCancel'), detail: String(err.message || err) } })
+        }
+        busy[1](false)
+      }, [])
+
+      // 余额不足被错误规则自动取消托管后，用户充值完可在这里一键恢复
+      var depositAgain = React.useCallback(async function () {
+        busy[1](true)
+        try {
+          var state = depositedRef.current
+          if (!state || state.depositId == null) {
+            var st = await api('deposit-state', { ref: credentialRef() })
+            if (st.deposited && st.depositId != null) state = { depositId: st.depositId, status: st.status || 'active' }
+          }
+          if (!state || state.depositId == null) throw new Error(pageT('depositDone'))
+          await api('deposits-status', { id: state.depositId, enabled: true })
+          deposited[1]({ depositId: state.depositId, status: 'active' })
+          tbStore.set({ notify: { kind: 'success', title: pageT('depositDone'), detail: '' } })
+        } catch (err) {
+          tbStore.set({ notify: { kind: 'error', title: pageT('depositSubmitNow'), detail: String(err.message || err) } })
         }
         busy[1](false)
       }, [])
@@ -3352,19 +3374,24 @@ window.__ModuleLoader__.load({
         var btn = document.createElement('button')
         btn.type = 'button'
         btn.addEventListener('click', function () {
-          if (depositedRef.current != null) cancel(); else openGroupPicker(btn, function (gid) { submit(gid) })
+          var state = depositedRef.current
+          if (state == null) openGroupPicker(btn, function (gid) { submit(gid) })
+          else if (state.status === 'disabled') depositAgain()
+          else cancel()
         })
         var sync = function () {
+          var state = depositedRef.current
           btn.disabled = busyRef.current
           btn.textContent = busyRef.current ? '…'
-            : (depositedRef.current != null ? pageT('depositCancel') : pageT('settingsDeposit'))
+            : (state == null ? pageT('settingsDeposit')
+              : state.status === 'disabled' ? pageT('depositSubmitNow') : pageT('depositCancel'))
           // 与编辑/删除按钮同款样式:直接复用 CSS Modules 类名
           var actions = btn.parentElement
           if (!actions) return
           var others = Array.prototype.filter.call(actions.querySelectorAll('button'), function (b) { return b !== btn })
           if (!others.length) return
-          // 常规态取第一个(编辑),托管中取最后一个(删除,红色危险样式)
-          var src = depositedRef.current != null ? others[others.length - 1] : others[0]
+          // 常规态取第一个(编辑),托管中取最后一个(取消托管,红色危险样式)
+          var src = state != null && state.status !== 'disabled' ? others[others.length - 1] : others[0]
           if (src && src.className) { btn.className = src.className; btn.style.cssText = '' }
         }
         var place = function () {
@@ -3397,13 +3424,14 @@ window.__ModuleLoader__.load({
       }, [])
 
       var isDeposited = deposited[0] != null
+      var depositStatus = deposited[0] ? deposited[0].status : null
       var depositedRef = React.useRef(null)
       depositedRef.current = deposited[0]
       React.useEffect(function () {
         if (anchorRef.current && anchorRef.current._syncDepositButton) {
           anchorRef.current._syncDepositButton()
         }
-      }, [isDeposited, busy[0]])
+      }, [isDeposited, depositStatus, busy[0]])
 
       // React 侧只渲染一个隐形锚点(真实按钮由上面的 effect 原生创建搬运)
       return h('span', { ref: anchorRef, style: { display: 'none' } })
