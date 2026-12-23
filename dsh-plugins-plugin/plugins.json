@@ -253,6 +253,26 @@
       },
       "enrichSource": "awesome-dsh-plugin",
       "enrichedAt": "2026-12-23"
+    },
+    {
+      "package": "dsh-my-prompt",
+      "title": "我的提示词",
+      "description": "本地提示词档案与个人词库：按会话归档你在 DeepSeek Harness 里发过的人工提示词，支持搜索、一键复制、收藏、标签、备注、筛选和 Markdown/JSON 导出；还有内置中文精选提示词包、输入框调用收藏提示词的菜单，以及可多轮自审的输入框提示词优化。会话日志只读，数据只在本机；只有点击优化时才会调用 DSH 配置的模型。",
+      "version": "0.4.1",
+      "tags": [
+        "提示词",
+        "历史记录",
+        "搜索",
+        "效率",
+        "提示词库",
+        "提示词包",
+        "优化"
+      ],
+      "homepage": "https://github.com/RayW999/dsh-my-prompt",
+      "author": "RayW999",
+      "category": "session",
+      "descriptionEn": "Local prompt archive and personal prompt library: groups the human prompts you send in a DeepSeek Harness session, with literal search, one-click exact copy, favorites, tags, notes, filters and Markdown/JSON export; also bundles Chinese prompt packs, a composer picker for saved prompts, and a self-reviewing multi-round composer prompt optimizer. Session logs stay read-only; data stays on this machine and only clicking Optimize sends the draft to the model configured in DSH.",
+      "icon": "https://raw.githubusercontent.com/RayW999/dsh-my-prompt/main/assets/icon.png"
     }
   ],
   "updated": "2026-12-23"
