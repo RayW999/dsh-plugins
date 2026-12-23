@@ -1,6 +1,6 @@
 {
   "name": "dsh-coupons",
-  "version": "0.2.1",
+  "version": "0.2.5",
   "description": "微小券：DSH 侧栏里的微信 ClawBot 查券助手，查看好物推荐、订单与积分，支持积分兑换到微信零钱",
   "type": "module",
   "license": "MIT",

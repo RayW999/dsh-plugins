@@ -88,7 +88,22 @@ export function createApiHandler(service) {
           result = await service.overview(String(body.userId))
           break
         case 'recommend':
-          result = { items: await service.recommend() }
+          result = {
+            items: await service.recommend({
+              board: String(body?.board ?? ''),
+              keyword: String(body?.keyword ?? ''),
+            }),
+          }
+          break
+        case 'search':
+          if (!body?.userId) throw new Error('缺少 userId')
+          if (!body?.keyword) throw new Error('请输入商品名，或粘贴商品链接 / 淘口令')
+          result = {
+            items: await service.search({
+              userId: String(body.userId),
+              keyword: String(body.keyword ?? '').trim(),
+            }),
+          }
           break
         case 'redeem/info':
           if (!body?.userId) throw new Error('缺少 userId')

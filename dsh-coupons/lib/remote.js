@@ -57,8 +57,15 @@ export function createRemoteClient({ baseUrl, token, fetchImpl = globalThis.fetc
     redeemInfo(userId) {
       return call(`/api/admin/redeem?userId=${encodeURIComponent(userId)}`)
     },
-    recommend() {
-      return call('/api/admin/recommend').then((data) => data.items ?? [])
+    recommend({ board = '', keyword = '' } = {}) {
+      const params = new URLSearchParams()
+      if (board) params.set('board', board)
+      if (keyword) params.set('keyword', keyword)
+      const suffix = params.toString() ? `?${params.toString()}` : ''
+      return call(`/api/admin/recommend${suffix}`).then((data) => data.items ?? [])
+    },
+    search({ userId, keyword } = {}) {
+      return call('/api/admin/search', { method: 'POST', body: { userId, keyword } }).then((data) => data.items ?? [])
     },
     redeem(body) {
       return call('/api/admin/redeem', { method: 'POST', body })

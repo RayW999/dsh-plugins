@@ -24,23 +24,22 @@ window.__ModuleLoader__.load({
       heroTitle2: "神券",
       heroTitle3: "管家",
       heroSubtitlePrefix: "微信登录后绑定你的 ",
-      heroSubtitleSuffix: "，发商品链接、淘口令或商品名就能查券；下单自动攒积分，满 100 积分可兑换到微信零钱。",
-      heroH1Title: "发链接/商品名即查券",
-      heroH1Desc: "淘宝、京东商品链接、淘口令、商品名都能查，自动回复优惠和返利积分。",
+      heroSubtitleSuffix: "，商品链接、淘口令直接查券，商品名获取全网搜索链接；下单自动攒积分，满 100 积分可兑换到微信零钱。",
+      heroH1Title: "发链接/口令直接查券",
+      heroH1Desc: "淘宝、京东的商品链接、淘口令直接回优惠和返利积分；发商品名则给出全网搜索链接。",
       heroH2Title: "下单自动攒积分",
       heroH2Desc: "订单自动同步，返利积分记入账户；满 100 积分（1 元）即可兑换到微信零钱。",
       heroH3Title: "官网搜商品、领优惠",
-      heroH3Desc: "网页端聚合搜索淘宝、京东好物，查看我的订单和积分，一键复制领券链接。",
-      demo2User: "https://item.jd.com/100012043978.html 帮看看有券吗",
-      demo2Bot: "京东京造 抽纸\n★【付  费】16.9园\n★【优  惠】满20减3\n★【约  返】28积分\n领券链接：https://u.jd.com/…\n下单自动得积分，兑换发送【兑换】",
+      heroH3Desc: "网页端聚合搜索淘宝、京东好物，无需登录也能搜索比价；登录后可查看订单和积分、一键复制领券链接。",
+      demo2User: "https://jingfen.jd.com/detail/SF4Y9K0lkonRYta5DqgKRYta51Ctl4_327oyi5Tn5K4hsNLK1.html 帮看看有券吗",
+      demo2Bot: "维达（Vinda）抽纸3层100抽 软抽面巾纸擦手纸 餐巾纸抽卫生纸 湿水不易破 细韧 3层 100抽*24包\n★【付  费】26.6园\n★【优  惠】满1减1.4\n★【约  返】14积分\nfù置口令：！K80giA4TnITgnTdE！ MF5681\n---------------------------\n打开链接进入京东领券下単，下単后自动得积分～\n兑换积分发送【兑换】",
       demo3User: "蓝牙耳机",
-      demo3Bot: "爱国者耳夹式蓝牙耳机\n★【付  费】66.13园\n★【优  惠】满10减3\n★【约  返】209积分\nfù置口令：￥Hy88KpQ2￥\n复製口令或打开对应平台链接领券下単，下単后自动得积分～",
-      demo3Order: "🛍️ 新订单提醒 · 已付款\n淘宝 · 爱国者耳夹式蓝牙耳机\n实付：¥66.13\n获得：209 积分\n订单号：5127976045236098832",
+      demo3Bot: "为你找到「蓝牙耳机」\n点击查看→https://wecoup.skillpie.cn/search?q=%E8%93%9D%E7%89%99%E8%80%B3%E6%9C%BA",
       demo4User: "￥AbCd1234￥ 帮看看这个有券吗",
-      demo4Bot: "蓝月亮洗衣液 2kg*2瓶\n★【付  费】39.9园\n★【优  惠】满50减10\n★【约  返】68积分\nfù置口令：￥XyZ98765￥\n复製口令打开 tɑo寳 领券下単，下単后自动得积分～",
+      demo4Bot: "蓝月亮洗衣液 2kg*2瓶\n★【付  费】39.9园\n★【优  惠】满50减10\n★【约  返】68积分\nfù置口令：￥XyZ98765￥\n---------------------------\n复製口令打开 tɑo寳 领券下単，下単后自动得积分～\n兑换积分发送【兑换】",
       demo4Order: "🛍️ 新订单提醒 · 已付款\n淘宝 · 蓝月亮洗衣液 2kg*2瓶\n实付：¥39.90\n获得：68 积分\n订单号：5127976045236098831",
       demo5User: "兑换",
-      demo5Bot: "💰 我的积分\n\n可兑换：8888\n已付款：410\n待结算：560\n已兑换：900\n\n最近订单：https://skillpie.cn/o.8yf8",
+      demo5Bot: "💰 我的积分\n\n可兑换：8888\n已付款：560\n待结算：410\n已兑换：900\n\n最近订单：https://wecoup.skillpie.cn/o.8yf8",
       phoneWechatPay: "微信支付",
       phoneOrdersTitle: "我的订单",
       phoneOrdersCount: "共 4 笔",
@@ -52,7 +51,7 @@ window.__ModuleLoader__.load({
       phoneOrder2: "蓝月亮洗衣液 4斤大瓶装",
       phoneOrder3: "心相印厨房纸巾 3层75抽*6卷",
       phoneOrder4: "倍思蓝牙耳机 主动降噪款",
-      phoneTagReceived: "已到账",
+      phoneTagReceived: "已付款",
       phoneTagPending: "待结算",
       phoneTagSettled: "已结算",
       phoneRedeemPlaceholder: "兑换积分数（可兑 8888）",
@@ -73,7 +72,7 @@ window.__ModuleLoader__.load({
       phoneCopyOpenTaobao: "打开淘宝领券下单",
       phoneCopyTag: "复制",
       phoneQuick1: "：发送淘口令查隐藏优惠券",
-      phoneQuick2: "：发送想买的东西，自动帮你搜券",
+      phoneQuick2: "：发送商品名，获取全网搜索链接",
       phoneQuick3: "：发送「兑换」查看积分账单",
       phoneQuick4: "：在订单页点击「兑换到微信零钱」",
       phoneQuick5: "：兑换成功后积分自动到账微信零钱",
@@ -109,10 +108,35 @@ window.__ModuleLoader__.load({
       recommendSub: "精选优惠好物",
       recommendLoading: "正在挑选好物…",
       recommendEmpty: "暂时没有推荐商品",
+      recommendBoardLabel: "榜单",
+      recommendBoardShishi: "实时人气",
+      recommendBoardQuantian: "全天销量",
+      recommendBoardXiaoshi: "两小时榜",
+      recommendBoardGaoyongjin: "超高积分",
+      recommendBoardJdHot: "京东热销",
+      recommendBoardJdJingfen: "京粉精选",
+      searchPlaceholder: "搜淘宝 / 京东商品，或粘贴链接 / 淘口令",
+      searchLabel: "搜索淘宝、京东商品或粘贴链接",
+      searchButton: "搜全网",
+      searchTitle: "搜全网",
+      searchFor: "「{q}」的搜索结果",
+      searchLoading: "正在搜全网商品…",
+      searchEmpty: "没找到相关优惠，换个关键词试试",
+      searchFailed: "搜索失败：",
+      searchBack: "← 返回好物推荐",
+      searchCaseBack: "← 返回首页",
+      searchCaseKicker: "微小券 · 全网优惠搜索",
+      searchCaseTitle: "为你找到「蓝牙耳机」",
+      searchCaseSub: "来自淘宝、京东的优惠好物，券后价和预估返利都帮你标好了",
+      searchCaseCount: "共为你找到 8 件优惠好物 · 淘宝 4 / 京东 4",
+      searchCaseDeal: "券后价",
+      searchCaseChipDeal: "好价",
+      searchCaseChipCoupon: "优惠券",
+      searchCaseChipRebate: "预估返利",
       copyTpwd: "复制口令",
       copyLink: "复制链接",
       getCoupon: "立即领券",
-      copied: "已复制",
+      copied: "已复制，请发给微信 ClawBot 再下单",
       copyFailed: "复制失败，请长按选择复制",
       monthlySales: "月销 {n}",
       rebateEstimate: "约返 {n} 积分",
@@ -200,23 +224,22 @@ window.__ModuleLoader__.load({
       heroTitle2: "coupon",
       heroTitle3: "butler",
       heroSubtitlePrefix: "Sign in with WeChat and link your ",
-      heroSubtitleSuffix: " — send product links, codes or product names to find coupons; orders earn points, and 100 points can be redeemed to your WeChat wallet.",
-      heroH1Title: "Find coupons by link or name",
-      heroH1Desc: "Taobao and JD links, share codes and product names all work; the bot replies with deals and rebate points.",
+      heroSubtitleSuffix: " — product links and share codes return coupons directly, while product names get an all-site search link; orders earn points, and 100 points can be redeemed to your WeChat wallet.",
+      heroH1Title: "Find coupons by link or share code",
+      heroH1Desc: "Taobao and JD product links and share codes return deals and rebate points directly; product names get an all-site search link.",
       heroH2Title: "Earn points automatically",
       heroH2Desc: "Orders sync automatically and rebate points land in your account; 100 points (¥1) can be redeemed to your WeChat wallet.",
       heroH3Title: "Search products on the website",
-      heroH3Desc: "Search Taobao and JD deals on the web, view your orders and points, and copy coupon links in one click.",
-      demo2User: "https://item.jd.com/100012043978.html any coupons?",
-      demo2Bot: "JD paper tissues\n★【Price】16.9\n★【Deal】20 off 3\n★【Points】~28 pts\nCoupon link: https://u.jd.com/…\nEarn points automatically after ordering; send 【兑换】 to redeem",
+      heroH3Desc: "Search Taobao and JD deals on the web without signing in; sign in to view your orders and points and copy coupon links in one click.",
+      demo2User: "https://jingfen.jd.com/detail/SF4Y9K0lkonRYta5DqgKRYta51Ctl4_327oyi5Tn5K4hsNLK1.html any coupons?",
+      demo2Bot: "Vinda facial tissues, 3-ply, 100 pulls × 24 packs\n★【Price】26.6\n★【Deal】1 off 1.4\n★【Points】~14 pts\nfù置口令：！K80giA4TnITgnTdE！ MF5681\n---------------------------\nOpen the link to claim the JD coupon and order; points follow automatically~\nSend 【兑换】 to redeem points",
       demo3User: "Bluetooth earbuds",
-      demo3Bot: "Clip-on Bluetooth earbuds\n★【Price】66.13\n★【Deal】10 off 3\n★【Points】~209 pts\nCode: ￥Hy88KpQ2￥\nUse the code or open the platform link to claim the coupon and earn points~",
-      demo3Order: "🛍️ New order · Paid\nTaobao · Clip-on Bluetooth earbuds\nPaid: ¥66.13\nEarned: 209 pts\nOrder #: 5127976045236098832",
+      demo3Bot: "Found for you: 「Bluetooth earbuds」\nTap to view → https://wecoup.skillpie.cn/search?q=Bluetooth%20earbuds",
       demo4User: "￥AbCd1234￥ any coupons for this?",
-      demo4Bot: "Laundry detergent 2kg * 2\n★【Price】39.9\n★【Deal】50 off 10\n★【Points】~68 pts\nCode: ￥XyZ98765￥\nOpen Taobao with the code to claim the coupon and earn points~",
+      demo4Bot: "Laundry detergent 2kg * 2\n★【Price】39.9\n★【Deal】50 off 10\n★【Points】~68 pts\nCode: ￥XyZ98765￥\n---------------------------\nOpen Taobao with the code to claim the coupon and earn points~\nSend 【兑换】 to redeem points",
       demo4Order: "🛍️ New order · Paid\nTaobao · Laundry detergent 2kg * 2\nPaid: ¥39.90\nEarned: 68 pts\nOrder #: 5127976045236098831",
       demo5User: "Redeem",
-      demo5Bot: "💰 My points\n\nRedeemable: 8888\nPaid: 410\nPending: 560\nRedeemed: 900\n\nRecent orders: https://skillpie.cn/o.8yf8",
+      demo5Bot: "💰 My points\n\nRedeemable: 8888\nPaid: 560\nPending: 410\nRedeemed: 900\n\nRecent orders: https://wecoup.skillpie.cn/o.8yf8",
       phoneWechatPay: "WeChat Pay",
       phoneOrdersTitle: "My orders",
       phoneOrdersCount: "4 orders",
@@ -228,7 +251,7 @@ window.__ModuleLoader__.load({
       phoneOrder2: "Blue Moon laundry detergent 2kg",
       phoneOrder3: "Hearttex kitchen tissues 6 rolls",
       phoneOrder4: "Baseus ANC Bluetooth earbuds",
-      phoneTagReceived: "Received",
+      phoneTagReceived: "Paid",
       phoneTagPending: "Pending",
       phoneTagSettled: "Settled",
       phoneRedeemPlaceholder: "Points (8888 available)",
@@ -248,7 +271,7 @@ window.__ModuleLoader__.load({
       phoneCopyOpenTaobao: "Open Taobao to claim & order",
       phoneCopyTag: "Copy",
       phoneQuick1: ": send a Taobao share code to find hidden coupons",
-      phoneQuick2: ": send what you want to buy to search for deals",
+      phoneQuick2: ": send a product name to get an all-site search link",
       phoneQuick3: ": send \"兑换\" to view your points bill",
       phoneQuick4: ": tap \"Redeem to WeChat\" on the orders page",
       phoneQuick5: ": redeemed points are deposited to your WeChat wallet",
@@ -285,10 +308,35 @@ window.__ModuleLoader__.load({
       recommendSub: "Coupons and deals selected for you",
       recommendLoading: "Picking deals…",
       recommendEmpty: "No recommendations yet",
+      recommendBoardLabel: "Board",
+      recommendBoardShishi: "Live popularity",
+      recommendBoardQuantian: "Full-day sales",
+      recommendBoardXiaoshi: "2-hour sales",
+      recommendBoardGaoyongjin: "Top points",
+      recommendBoardJdHot: "JD trending",
+      recommendBoardJdJingfen: "Jingfen picks",
+      searchPlaceholder: "Search Taobao / JD, or paste a link / code",
+      searchLabel: "Search Taobao and JD products, or paste a link",
+      searchButton: "Search",
+      searchTitle: "Search",
+      searchFor: "Results for “{q}”",
+      searchLoading: "Searching Taobao and JD…",
+      searchEmpty: "No deals found. Try another search.",
+      searchFailed: "Search failed: ",
+      searchBack: "← Back to featured picks",
+      searchCaseBack: "← Back to home",
+      searchCaseKicker: "WeCoupons · all-site deals",
+      searchCaseTitle: "Found for you: 「Bluetooth earbuds」",
+      searchCaseSub: "Deals from Taobao and JD, with coupon prices and estimated points already worked out",
+      searchCaseCount: "8 deals found · Taobao 4 / JD 4",
+      searchCaseDeal: "Coupon price",
+      searchCaseChipDeal: "Deals",
+      searchCaseChipCoupon: "Coupons",
+      searchCaseChipRebate: "Est. points",
       copyTpwd: "Copy code",
       copyLink: "Copy link",
       getCoupon: "Get coupon",
-      copied: "Copied",
+      copied: "Copied. Send it to WeChat ClawBot before ordering.",
       copyFailed: "Copy failed, select and copy manually",
       monthlySales: "{n} sold",
       rebateEstimate: "~{n} pts back",
@@ -392,6 +440,13 @@ window.__ModuleLoader__.load({
 @keyframes cpnLoginShine{0%,45%{transform:translateX(-160%) skewX(-14deg)}100%{transform:translateX(300%) skewX(-14deg)}}
 @media (prefers-reduced-motion: reduce){.cpn-headLogin::after{animation:none;display:none}}
 .cpn-headLogin:hover{background:var(--cpn-green-deep)}
+.cpn-headSearch{display:flex;align-items:center;flex:1 1 auto;max-width:460px;min-width:0;margin-left:12px}
+.cpn-headSearchInput{flex:1 1 auto;min-width:0;height:34px;box-sizing:border-box;padding:0 14px;border:1px solid var(--dsw-alias-border-l1);border-right:0;border-radius:999px 0 0 999px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:13px;font-family:inherit;outline:none}
+.cpn-headSearchInput:focus{border-color:var(--cpn-green);box-shadow:0 0 0 2px var(--cpn-green-soft)}
+.cpn-headSearchInput::placeholder{color:var(--dsw-alias-label-secondary)}
+.cpn-headSearchBtn{flex:none;height:34px;padding:0 16px;border:0;border-radius:0 999px 999px 0;background:var(--cpn-green);color:var(--dsw-alias-label-primary-foreground);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.cpn-headSearchBtn:hover{background:var(--cpn-green-deep)}
+@media (max-width:760px){.cpn-headSubtitle{display:none}.cpn-headSearch{margin-left:0;max-width:none}}
 .cpn-account{margin-left:auto;position:relative;display:inline-flex;align-items:center}
 .cpn-accountTrigger{display:inline-flex;align-items:center;gap:8px;max-width:180px;height:28px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-primary);font-size:12px;cursor:pointer;font-family:inherit}
 .cpn-accountTrigger:hover,.cpn-accountTrigger[aria-expanded="true"]{background:var(--dsw-alias-interactive-bg-hover)}
@@ -514,6 +569,28 @@ window.__ModuleLoader__.load({
 .cpn-wxPayCard{width:100%;margin-top:14px;background:white;border-radius:10px;padding:8px 10px;box-sizing:border-box;display:grid;gap:6px}
 .cpn-wxPayRow{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:color-mix(in srgb,black 45%,white)}
 .cpn-wxPayRow strong{font-weight:600;color:color-mix(in srgb,black 78%,white)}
+.cpn-demoSearch{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:9px 9px 11px;gap:6px;color:color-mix(in srgb,black 82%,white);background:linear-gradient(165deg,color-mix(in srgb,var(--cpn-green) 10%,white),white 52%)}
+.cpn-demoSearchBack{align-self:flex-start;font-size:8px;line-height:1.2;color:color-mix(in srgb,black 45%,white)}
+.cpn-demoSearchHero{display:flex;flex-direction:column;gap:3px;padding:8px 9px 9px;border:1px solid color-mix(in srgb,var(--cpn-green) 18%,white);border-radius:11px;background:linear-gradient(135deg,color-mix(in srgb,var(--cpn-green) 18%,white),white 72%);box-shadow:0 3px 10px color-mix(in srgb,var(--cpn-green) 10%,transparent)}
+.cpn-demoSearchKicker{display:flex;align-items:center;gap:4px;font-size:7px;font-weight:700;letter-spacing:.02em;color:var(--cpn-green-deep)}
+.cpn-demoSearchKicker::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--cpn-green);flex:none}
+.cpn-demoSearchTitle{font-size:15px;line-height:1.3;font-weight:800;letter-spacing:-.02em;color:color-mix(in srgb,black 92%,white);overflow-wrap:anywhere}
+.cpn-demoSearchSub{font-size:7.5px;line-height:1.5;color:color-mix(in srgb,black 55%,white)}
+.cpn-demoSearchChips{display:flex;flex-wrap:wrap;gap:3px}
+.cpn-demoSearchChips span{padding:1.5px 5px;border-radius:999px;background:color-mix(in srgb,var(--cpn-green) 12%,white);color:var(--cpn-green-deep);font-size:7px;font-weight:600}
+.cpn-demoSearchCount{font-size:8px;line-height:1.3;color:color-mix(in srgb,black 55%,white);margin:1px 1px 0}
+.cpn-demoSearchList{display:grid;gap:5px;min-height:0;overflow:hidden}
+.cpn-demoSearchItem{display:grid;grid-template-columns:41px minmax(0,1fr);gap:6px;align-items:start;padding:6px;border:1px solid color-mix(in srgb,var(--cpn-green) 10%,white);border-radius:9px;background:white;box-shadow:0 2px 7px rgba(10,40,20,.05)}
+.cpn-demoSearchThumb{width:41px;height:41px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,#e8f8ee,#f9fdf9)}
+.cpn-demoSearchInfo{min-width:0;display:grid;gap:2px}
+.cpn-demoSearchName{font-size:8.5px;line-height:1.35;font-weight:600;color:color-mix(in srgb,black 82%,white);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cpn-demoSearchBase{display:flex;align-items:center;gap:3px;font-size:7px}
+.cpn-demoSearchTag{flex:none;padding:1px 4px;border-radius:4px;font-size:6.5px;font-weight:600;background:#fff2e6;color:#bf6418}
+.cpn-demoSearchTag.jd{background:#ffebeb;color:#c2403d}
+.cpn-demoSearchDeal{color:#b45309;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpn-demoSearchRow{display:flex;align-items:baseline;gap:3px;font-size:12px;line-height:1.2;font-weight:800;color:var(--cpn-green-deep)}
+.cpn-demoSearchRow s{font-size:7px;font-weight:400;color:color-mix(in srgb,black 42%,white)}
+.cpn-demoSearchPts{margin-left:auto;font-size:7.5px;font-weight:600;color:#07864c;white-space:nowrap}
 .cpn-loginOverlay{position:fixed;inset:0;z-index:1100;padding:24px;background:color-mix(in srgb,black 45%,transparent);display:flex;align-items:center;justify-content:center}
 .cpn-loginModal{position:relative;width:min(100%,460px);box-sizing:border-box;padding:24px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:20px;box-shadow:0 20px 60px color-mix(in srgb,black 30%,transparent);color:var(--dsw-alias-label-primary)}
 .cpn-loginModalClose{position:absolute;top:12px;right:14px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:22px;line-height:1;cursor:pointer}
@@ -568,10 +645,25 @@ window.__ModuleLoader__.load({
 .cpnSkTitle{flex:1;min-width:0}
 .cpnSkPoints{width:48px;flex:none}
 .cpn-recommendCard{min-width:0;padding:22px 22px 18px;display:flex;flex-direction:column}
+.cpn-recommendHead{align-items:center}
+.cpn-recommendTitleBlock{display:flex;flex-direction:column;min-width:0}
+.cpn-recommendTools{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0}
+.cpn-recommendSeg{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-secondary);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.cpn-recommendSeg::-webkit-scrollbar{display:none}
+.cpn-recommendSegBtn{flex:none;font:inherit;font-size:12px;line-height:1.4;color:var(--dsw-alias-label-secondary);background:transparent;border:0;border-radius:999px;padding:5px 8px;cursor:pointer;white-space:nowrap}
+.cpn-recommendSegBtn:hover{color:var(--dsw-alias-label-primary)}
+.cpn-recommendSegBtnActive{color:#fff;background:var(--cpn-green);font-weight:600}
 .cpn-recommendViewport{overflow:hidden}
 .cpn-recommendTrack{display:flex;transition:transform .5s ease;will-change:transform}
 .cpn-recommendSlide{flex:0 0 100%;min-width:0}
 .cpn-recommendGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.cpn-searchCard{padding:22px}
+.cpn-searchHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cpn-searchTitleBlock{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cpn-searchBack{align-self:flex-start;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;cursor:pointer;padding:0;font-family:inherit}
+.cpn-searchBack:hover{color:var(--cpn-green-deep)}
+.cpn-searchGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+@container cpnMain (max-width:760px){.cpn-searchGrid{grid-template-columns:1fr}}
 .cpn-recommendDots{display:flex;justify-content:center;align-items:center;gap:6px;height:18px;padding-top:8px;box-sizing:content-box}
 .cpn-recommendDot{width:6px;height:6px;border:0;padding:0;border-radius:999px;background:var(--dsw-alias-border-l2);cursor:pointer;flex:none;transition:width .25s ease,background .25s ease}
 .cpn-recommendDotActive{width:18px;background:var(--cpn-green)}
@@ -661,6 +753,38 @@ img.cpn-promoThumb{cursor:zoom-in}
         if (Array.isArray(accounts) && accounts.length) sessionStorage.setItem(ACCOUNTS_HINT_KEY, JSON.stringify(accounts));
         else sessionStorage.removeItem(ACCOUNTS_HINT_KEY);
       } catch {}
+    }
+
+    // 好物推荐按账号 + 榜单缓存；Tab 切走重挂时先用缓存，避免每次切回都重新 loading。
+    // v2：插件 host 旧版曾把每个榜都按默认 shishi 返回并写进缓存，换前缀丢弃这批错榜数据。
+    const RECOMMEND_HINT_PREFIX = "dsh-coupons.recommend.v2";
+    const RECOMMEND_HINT_TTL_MS = 30 * 60 * 1000;
+    const recommendHintMemory = new Map();
+
+    function recommendHintKey(userId, board) {
+      return `${RECOMMEND_HINT_PREFIX}:${userId || ""}:${board || ""}`;
+    }
+
+    function readRecommendHint(userId, board) {
+      const key = recommendHintKey(userId, board);
+      const memory = recommendHintMemory.get(key);
+      if (memory && Array.isArray(memory.items) && memory.items.length) return memory;
+      try {
+        const parsed = JSON.parse(sessionStorage.getItem(key) || "null");
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length) {
+          recommendHintMemory.set(key, parsed);
+          return parsed;
+        }
+      } catch {}
+      return null;
+    }
+
+    function writeRecommendHint(userId, board, items) {
+      if (!Array.isArray(items) || !items.length) return;
+      const value = { at: Date.now(), items: items.slice(0, 40) };
+      const key = recommendHintKey(userId, board);
+      recommendHintMemory.set(key, value);
+      try { sessionStorage.setItem(key, JSON.stringify(value)); } catch {}
     }
 
     function fmtTime(ms) {
@@ -1012,10 +1136,18 @@ img.cpn-promoThumb{cursor:zoom-in}
       );
     }
 
-    function RecommendCard({ items, loading, onToast }) {
+    function RecommendCard({ items, loading, onToast, board = "shishi", onBoardChange }) {
       const list = Array.isArray(items) ? items.filter(Boolean).slice(0, 40) : [];
       const cardRef = React.useRef(null);
       const [perPage, setPerPage] = React.useState(10);
+      const boardOptions = [
+        ["shishi", "recommendBoardShishi"],
+        ["quantian", "recommendBoardQuantian"],
+        ["xiaoshi", "recommendBoardXiaoshi"],
+        ["gaoyongjin", "recommendBoardGaoyongjin"],
+        ["jd_hot", "recommendBoardJdHot"],
+        ["jd_jingfen", "recommendBoardJdJingfen"],
+      ];
       React.useEffect(() => {
         const el = cardRef.current;
         if (!el || typeof ResizeObserver === "undefined") return undefined;
@@ -1060,9 +1192,39 @@ img.cpn-promoThumb{cursor:zoom-in}
         },
         h(
           "div",
-          { className: "cpn-cardHead" },
-          h("h2", { className: "cpn-cardTitle" }, t("recommendTitle")),
-          h("span", { className: "cpn-cardSub" }, t("recommendSub")),
+          { className: "cpn-cardHead cpn-recommendHead" },
+          h(
+            "div",
+            { className: "cpn-recommendTitleBlock" },
+            h("h2", { className: "cpn-cardTitle" }, t("recommendTitle")),
+            h("span", { className: "cpn-cardSub" }, t("recommendSub")),
+          ),
+          h(
+            "div",
+            { className: "cpn-recommendTools" },
+            h(
+              "div",
+              {
+                className: "cpn-recommendSeg",
+                role: "tablist",
+                "aria-label": t("recommendBoardLabel"),
+              },
+              ...boardOptions.map(([value, key]) =>
+                h(
+                  "button",
+                  {
+                    key: value,
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": board === value,
+                    className: "cpn-recommendSegBtn" + (board === value ? " cpn-recommendSegBtnActive" : ""),
+                    onClick: () => onBoardChange && onBoardChange(value),
+                  },
+                  t(key),
+                ),
+              ),
+            ),
+          ),
         ),
         pageCount === 0
           ? h("div", { className: loading ? "cpn-promoLoading" : "cpn-promoEmpty" }, loading ? t("recommendLoading") : t("recommendEmpty"))
@@ -1119,6 +1281,55 @@ img.cpn-promoThumb{cursor:zoom-in}
       );
     }
 
+    function SearchResults({ query, loading, items, error, onBack, onToast }) {
+      const list = Array.isArray(items) ? items.filter(Boolean) : [];
+      const [zoom, setZoom] = React.useState(null);
+      React.useEffect(() => {
+        if (!zoom) return undefined;
+        const onKey = (event) => { if (event.key === "Escape") setZoom(null); };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+      }, [zoom]);
+      const card = h(
+        "section",
+        { className: "cpn-card cpn-searchCard" },
+        h(
+          "div",
+          { className: "cpn-searchHead" },
+          h(
+            "div",
+            { className: "cpn-searchTitleBlock" },
+            h("button", { type: "button", className: "cpn-searchBack", onClick: onBack }, t("searchBack")),
+            h("h2", { className: "cpn-cardTitle" }, t("searchTitle")),
+            h("p", { className: "cpn-cardSub" }, t("searchFor").replace("{q}", query)),
+          ),
+        ),
+        loading
+          ? h("div", { className: "cpn-promoLoading" }, t("searchLoading"))
+          : error
+            ? h("div", { className: "cpn-promoEmpty" }, t("searchFailed") + error)
+            : list.length === 0
+              ? h("div", { className: "cpn-promoEmpty" }, t("searchEmpty"))
+              : h(
+                  "div",
+                  { className: "cpn-searchGrid" },
+                  ...list.map((it, i) => h(PromoItem, { key: `${it.id || it.title || "item"}-${i}`, item: it, onToast, onZoom: setZoom })),
+                ),
+      );
+      if (!zoom) return card;
+      return h(
+        React.Fragment,
+        null,
+        card,
+        h(
+          "div",
+          { className: "cpn-imgViewer", onClick: (event) => { if (event.target === event.currentTarget) setZoom(null); } },
+          h("img", { className: "cpn-imgViewerImg", src: zoom, alt: "" }),
+          h("button", { type: "button", className: "cpn-imgViewerClose", "aria-label": "关闭", onClick: () => setZoom(null) }, "×"),
+        ),
+      );
+    }
+
     function PointsCard({ summary, account, onRedeemed, loading }) {
       const s = summary || {};
       const redeemable = Number(s.redeemable ?? 0);
@@ -1136,9 +1347,9 @@ img.cpn-promoThumb{cursor:zoom-in}
         return () => { alive = false; };
       }, [userId]);
       const cells = [
-        [t("ptRedeemable"), s.redeemable],
         [t("ptPaid"), s.paid],
         [t("ptPending"), s.pending],
+        [t("ptRedeemable"), s.redeemable],
         [t("ptRedeemed"), s.redeemed],
       ];
       const active = Boolean(auth && auth.state === "active");
@@ -1287,7 +1498,8 @@ img.cpn-promoThumb{cursor:zoom-in}
       const [demoPaused, setDemoPaused] = React.useState(false);
       const demoSlides = [
         { kind: "chat", user: "demo4User", bot: "demo4Bot", hint: "phoneQuick1", copyGuide: true, duration: 10000, orderNotice: "demo4Order" },
-        { kind: "chat", user: "demo3User", bot: "demo3Bot", hint: "phoneQuick2", copyGuide: true, duration: 10000, orderNotice: "demo3Order" },
+        { kind: "chat", user: "demo3User", bot: "demo3Bot", hint: "phoneQuick2", linkGuide: true },
+        { kind: "search", hint: "phoneQuick2" },
         { kind: "chat", user: "demo5User", bot: "demo5Bot", hint: "phoneQuick3", linkGuide: true },
         { kind: "submitted", hint: "phoneQuick4" },
         { kind: "chat", user: "demo2User", bot: "demo2Bot", hint: "phoneQuick7" },
@@ -1308,6 +1520,7 @@ img.cpn-promoThumb{cursor:zoom-in}
       }, [demoIndex]);
       const activeSlide = demoSlides[demoIndex % demoSlides.length];
       const isChat = activeSlide.kind === "chat";
+      const isSearch = activeSlide.kind === "search";
       const showPaid = activeSlide.kind === "paid" || (activeSlide.kind === "submitted" && orderDone);
       const renderBubbleText = (text) => String(text).split(/(https?:\/\/\S+)/g).map((part, index) => (/^https?:\/\//.test(part) ? h("span", { className: "cpn-bubbleLink", key: index }, part) : part));
       const renderCopyGuide = () => h("div", { className: "cpn-copyGuide", "aria-hidden": "true" },
@@ -1326,7 +1539,7 @@ img.cpn-promoThumb{cursor:zoom-in}
           { className: "cpn-miniPage" },
           h("div", { className: "cpn-miniHead" }, h("span", null, t("phoneOrdersTitle")), h("span", null, t("phoneOrdersCount"))),
           h("div", { className: "cpn-miniStats" },
-            ...[[ "phoneOrderRedeemable", "8888" ], [ "phoneOrderPaid", "410" ], [ "phoneOrderPending", "560" ], [ "phoneOrderRedeemed", "900" ]].map(([key, value]) =>
+            ...[[ "phoneOrderPaid", "560" ], [ "phoneOrderPending", "410" ], [ "phoneOrderRedeemable", "8888" ], [ "phoneOrderRedeemed", "900" ]].map(([key, value]) =>
               h("div", { className: "cpn-miniStat", key }, h("b", null, value), h("span", null, t(key))),
             ),
           ),
@@ -1362,6 +1575,43 @@ img.cpn-promoThumb{cursor:zoom-in}
             ),
           ),
         );
+      const renderSearchCase = () => {
+        const items = [
+          { platform: "taobao", icon: "🎧", name: "vivo iQOO TWS Air3 Pro新品半入耳降噪蓝牙耳机", price: "179", old: "199", points: 32 },
+          { platform: "jd", icon: "🎵", name: "唯立德【2026最新款丨京榜第1名】S30蓝牙耳机耳夹式骨传导概念开放式无线不入耳挂耳运动游戏超长续航", price: "127", old: "", points: 1 },
+          { platform: "taobao", icon: "🎧", name: "格莱美大师调音绿联X8耳夹式耳机", price: "519", old: "539", points: 584 },
+        ];
+        return h("div", { className: "cpn-demoSearch" },
+          h("span", { className: "cpn-demoSearchBack" }, t("searchCaseBack")),
+          h("div", { className: "cpn-demoSearchHero" },
+            h("div", { className: "cpn-demoSearchKicker" }, t("searchCaseKicker")),
+            h("div", { className: "cpn-demoSearchTitle" }, t("searchCaseTitle")),
+            h("div", { className: "cpn-demoSearchSub" }, t("searchCaseSub")),
+            h("div", { className: "cpn-demoSearchChips" }, ...["platformTaobao", "platformJd", "searchCaseChipDeal", "searchCaseChipCoupon", "searchCaseChipRebate"].map((key) => h("span", { key }, t(key)))),
+          ),
+          h("div", { className: "cpn-demoSearchCount" }, t("searchCaseCount")),
+          h("div", { className: "cpn-demoSearchList" },
+            ...items.map((item, i) => {
+              const isJd = item.platform === "jd";
+              return h("div", { className: "cpn-demoSearchItem", key: i },
+                h("span", { className: "cpn-demoSearchThumb" }, item.icon),
+                h("div", { className: "cpn-demoSearchInfo" },
+                  h("div", { className: "cpn-demoSearchName" }, item.name),
+                  h("div", { className: "cpn-demoSearchBase" },
+                    h("span", { className: "cpn-demoSearchTag" + (isJd ? " jd" : "") }, t(isJd ? "platformJd" : "platformTaobao")),
+                    h("span", { className: "cpn-demoSearchDeal" }, t("searchCaseDeal")),
+                  ),
+                  h("div", { className: "cpn-demoSearchRow" },
+                    `¥${item.price}`,
+                    item.old ? h("s", null, `¥${item.old}`) : null,
+                    h("span", { className: "cpn-demoSearchPts" }, t("rebateEstimate").replace("{n}", String(item.points))),
+                  ),
+                ),
+              );
+            }),
+          ),
+        );
+      };
       return h(
         "div",
         { className: "cpn-landing" },
@@ -1398,11 +1648,13 @@ img.cpn-promoThumb{cursor:zoom-in}
                   { className: "cpn-phoneNavTitle" },
                   showPaid
                     ? t("phoneWechatPay")
-                    : isChat
-                      ? h(React.Fragment, null, t("guidesBotName"), h("span", { className: "cpn-phoneAi" }, "AI"))
-                      : t("phoneOrdersTitle"),
+                    : isSearch
+                      ? t("searchTitle")
+                      : isChat
+                        ? h(React.Fragment, null, t("guidesBotName"), h("span", { className: "cpn-phoneAi" }, "AI"))
+                        : t("phoneOrdersTitle"),
                 ),
-                h("span", { className: "cpn-phoneGear" }, showPaid ? "" : activeSlide.kind === "chat" ? "⚙" : "⋯"),
+                h("span", { className: "cpn-phoneGear" }, showPaid || isSearch ? "" : activeSlide.kind === "chat" ? "⚙" : "⋯"),
               ),
               h(
                 "div",
@@ -1424,6 +1676,7 @@ img.cpn-promoThumb{cursor:zoom-in}
                         slide.linkGuide && guideOn ? renderLinkGuide() : null,
                       );
                     }
+                    if (slide.kind === "search") return h("div", { className: "cpn-demoChat cpn-demoPage", key: i }, renderSearchCase());
                     if (slide.kind === "paid") return h("div", { className: "cpn-demoChat cpn-demoPage", key: i }, renderPaid());
                     if (slide.kind === "submitted" && guideOn && orderDone) return h("div", { className: "cpn-demoChat cpn-demoPage", key: i }, renderPaid());
                     return h("div", { className: "cpn-demoChat cpn-demoPage", key: i }, renderOrdersPage(slide.kind === "submitted" && guideOn));
@@ -1466,6 +1719,14 @@ img.cpn-promoThumb{cursor:zoom-in}
       const [overviewOwner, setOverviewOwner] = React.useState("");
       const [recommend, setRecommend] = React.useState(null);
       const [recommendLoading, setRecommendLoading] = React.useState(false);
+      const [recommendBoard, setRecommendBoard] = React.useState("shishi");
+      const [searchInput, setSearchInput] = React.useState("");
+      const [searchQuery, setSearchQuery] = React.useState("");
+      const [searchLoading, setSearchLoading] = React.useState(false);
+      const [searchItems, setSearchItems] = React.useState([]);
+      const [searchError, setSearchError] = React.useState("");
+      const searchSeq = React.useRef(0);
+      const searchInputRef = React.useRef(null);
       const [refreshKey, setRefreshKey] = React.useState(0);
       const [busy, setBusy] = React.useState("");
       const [toast, setToast] = React.useState(null);
@@ -1515,24 +1776,69 @@ img.cpn-promoThumb{cursor:zoom-in}
       React.useEffect(() => {
         if (!overviewUserId) return undefined;
         let cancelled = false;
-        setRecommendLoading(true);
-        api({ action: "recommend" })
+        const cached = readRecommendHint(overviewUserId, recommendBoard);
+        const cacheFresh = Boolean(cached && Date.now() - Number(cached.at || 0) < RECOMMEND_HINT_TTL_MS);
+        if (cached) setRecommend(cached.items);
+        else setRecommend(null);
+        setRecommendLoading(!cacheFresh);
+        if (cacheFresh) return undefined;
+        api({ action: "recommend", board: recommendBoard })
           .then((res) => {
-            if (!cancelled) setRecommend(res.items || []);
+            if (cancelled) return;
+            const items = res.items || [];
+            setRecommend(items);
+            writeRecommendHint(overviewUserId, recommendBoard, items);
           })
           .catch(() => {
             if (!cancelled) setRecommend((prev) => prev || []);
           })
           .finally(() => {
             if (!cancelled) setRecommendLoading(false);
-          });
+        });
         return () => { cancelled = true; };
-      }, [overviewUserId]);
+      }, [overviewUserId, recommendBoard]);
       React.useEffect(() => {
         if (!toast) return;
         const timer = setTimeout(() => setToast(null), 5000);
         return () => clearTimeout(timer);
       }, [toast]);
+      React.useEffect(() => {
+        searchSeq.current += 1;
+        setSearchInput("");
+        setSearchQuery("");
+        setSearchLoading(false);
+        setSearchItems([]);
+        setSearchError("");
+      }, [overviewUserId]);
+
+      const openSearch = (value) => {
+        const keyword = String(value || "").trim();
+        if (!keyword || !overviewUserId) return;
+        const seq = ++searchSeq.current;
+        setSearchQuery(keyword);
+        setSearchLoading(true);
+        setSearchError("");
+        setSearchItems([]);
+        api({ action: "search", userId: overviewUserId, keyword })
+          .then((res) => {
+            if (seq !== searchSeq.current) return;
+            setSearchItems(Array.isArray(res.items) ? res.items : []);
+          })
+          .catch((error) => {
+            if (seq !== searchSeq.current) return;
+            setSearchError(String((error && error.message) || error));
+          })
+          .finally(() => {
+            if (seq === searchSeq.current) setSearchLoading(false);
+          });
+      };
+      const closeSearch = () => {
+        searchSeq.current += 1;
+        setSearchQuery("");
+        setSearchLoading(false);
+        setSearchItems([]);
+        setSearchError("");
+      };
 
       const logins = (status && status.logins) || [];
       // 账号切换时旧账号的 overview 不能继续挂在界面上，等新账号的数据回来再显示。
@@ -1587,6 +1893,35 @@ img.cpn-promoThumb{cursor:zoom-in}
           h("span", { className: "cpn-headMark" }, h(BrandLogo, { size: 22 })),
           h("h2", { className: "cpn-headTitle" }, t("title")),
           h("p", { className: "cpn-headSubtitle" }, t("subtitle")),
+          me && h(
+            "form",
+            {
+              className: "cpn-headSearch",
+              role: "search",
+              onSubmit: (event) => {
+                event.preventDefault();
+                const q = searchInput.trim();
+                if (!q) {
+                  if (searchInputRef.current) searchInputRef.current.focus();
+                  return;
+                }
+                setSearchInput(q);
+                openSearch(q);
+              },
+            },
+            h("input", {
+              ref: searchInputRef,
+              type: "search",
+              className: "cpn-headSearchInput",
+              placeholder: t("searchPlaceholder"),
+              // dsh-webkit 按 placeholder === aria-label 识别浏览器地址栏并插
+              // 入自己的选择/视口按钮；这里不能用同一个值，否则会被误判为地址栏。
+              "aria-label": t("searchLabel"),
+              value: searchInput,
+              onChange: (event) => setSearchInput(event.target.value),
+            }),
+            h("button", { type: "submit", className: "cpn-headSearchBtn" }, t("searchButton")),
+          ),
           me ? h(AccountMenu, { account: me }) : h("button", { type: "button", className: "cpn-headLogin", onClick: openLogin }, t("wxLogin")),
         ),
         h(
@@ -1598,11 +1933,26 @@ img.cpn-promoThumb{cursor:zoom-in}
             data.error && !status && h(Banner, { kind: "Err" }, t("hostError") + data.error),
           // 先直接展示静态未登录页；账号状态异步返回后若已登录再切换为首页
           !me && h(Landing),
-          me &&
+          me && searchQuery &&
+            h(SearchResults, {
+              query: searchQuery,
+              loading: searchLoading,
+              items: searchItems,
+              error: searchError,
+              onBack: closeSearch,
+              onToast: setToast,
+            }),
+          me && !searchQuery &&
             h(
               "div",
               { className: "cpn-homeGrid" },
-              h(RecommendCard, { items: recommend, loading: recommendLoading, onToast: setToast }),
+              h(RecommendCard, {
+                items: recommend,
+                loading: recommendLoading,
+                onToast: setToast,
+                board: recommendBoard,
+                onBoardChange: setRecommendBoard,
+              }),
               h(
                 "div",
                 { className: "cpn-homeRight" },
