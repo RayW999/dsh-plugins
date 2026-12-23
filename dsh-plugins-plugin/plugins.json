@@ -98,7 +98,7 @@
       "package": "dsh-datasource",
       "title": "数据源",
       "description": "在 DSH 内连接 MySQL/PostgreSQL 等数据库,直接查询与编辑数据。",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "tags": [
         "数据库"
       ],
@@ -113,7 +113,7 @@
         "end": "2026-12-19"
       },
       "enrichSource": "awesome-dsh-plugin",
-      "enrichedAt": "2026-12-21",
+      "enrichedAt": "2026-12-23",
       "icon": "https://cdn.jsdelivr.net/npm/dsh-datasource/icon.svg"
     },
     {
@@ -262,5 +262,5 @@
       "enrichedAt": "2026-12-21"
     }
   ],
-  "updated": "2026-12-21"
+  "updated": "2026-12-23"
 }
