@@ -1,0 +1,9 @@
+# dsh-skillhub bundle patch.
+#
+# One dual-face row: the host half serves POST /dsh-skillhub/api (list,
+# detail, install into DSH's skill root, pairing sign-in), the client half
+# registers the "Skills" tab beside Discover on the Plugins page.
+- insert:
+    - id: dsh-skillhub
+      name: "dsh-skillhub"
+      config: {}

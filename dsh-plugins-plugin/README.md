@@ -7,7 +7,7 @@
 ## 快速接入
 
 ```sh
-sh integrate.sh --plugin=dsh-tokenbank
+sh integrate.sh --plugin=dsh-tokenhub
 ```
 
 脚本行为(幂等,可重复执行):

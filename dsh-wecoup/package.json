@@ -1,0 +1,69 @@
+{
+  "name": "dsh-wecoup",
+  "version": "0.2.5",
+  "description": "微小券：DSH 侧栏里的微信 ClawBot 查券助手，查看好物推荐、订单与积分，支持积分兑换到微信零钱",
+  "type": "module",
+  "license": "MIT",
+  "author": "鹿Sir <Jensvn@qq.com>",
+  "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-wecoup#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skillpie/dsh-plugins.git",
+    "directory": "dsh-wecoup"
+  },
+  "bugs": "https://github.com/skillpie/dsh-plugins/issues",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "coupons",
+    "wechat",
+    "weixin",
+    "clawbot",
+    "ilink"
+  ],
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "icon.svg",
+    "lib",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "screenshots.json",
+    "assets",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=22.13",
+    "dsh": ">=0.2.1-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "check": "for f in lib/api.js lib/remote.js lib/index.js; do node --input-type=module -e \"import('./$f').catch((error) => { console.error('$f', error.message); process.exit(1) })\" || exit 1; done; node --input-type=module -e \"globalThis.window={__ModuleLoader__:{load(m){globalThis.__mod=m}}}; import('./lib/client.js').then(() => console.log('client ok', globalThis.__mod.id))\""
+  },
+  "displayName": "微小券"
+}

@@ -1,9 +1,0 @@
-# dsh-skillpie bundle patch.
-#
-# One dual-face row: the host half serves POST /dsh-skillpie/api (list,
-# detail, install into DSH's skill root, pairing sign-in), the client half
-# registers the "Skills" tab beside Discover on the Plugins page.
-- insert:
-    - id: dsh-skillpie
-      name: "dsh-skillpie"
-      config: {}

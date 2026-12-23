@@ -45,7 +45,7 @@ const webServerStub = {
 /* ── 1. 宿主路径:第一个接入方 provide 服务 + 注册路由 ──────────────── */
 const ownerCtx = makeCtx(webServerStub)
 const offSrc = host.integrateFeaturedPlugins(ownerCtx, {
-  id: 'dsh-tokenbank', title: 'TokenBank',
+  id: 'dsh-tokenhub', title: 'TokenBank',
   entries: [{ package: 'dsh-a', title: 'A', version: '1.0.0' }],
 })
 assert.equal(typeof offSrc, 'undefined', '嵌入入口无返回值')
@@ -93,7 +93,7 @@ assert.equal(res.status, 200)
 assert.ok(body.ok)
 assert.deepEqual(body.data.entries.map((e) => e.package), ['dsh-a', 'dsh-b'], '按包名聚合去重')
 assert.equal(body.data.entries[0].version, '1.0.0')
-assert.deepEqual(body.data.sources.map((s) => s.id), ['dsh-tokenbank', 'dsh-webkit'])
+assert.deepEqual(body.data.sources.map((s) => s.id), ['dsh-tokenhub', 'dsh-webkit'])
 assert.deepEqual(body.data.installed, {}, 'pluginManager 桩缺失时 installed 为空表')
 
 // client 嵌入模块:作为包本地 chunk 由 owner 的 apply 经 require.async 加载,

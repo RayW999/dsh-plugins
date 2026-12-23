@@ -2,8 +2,8 @@
 # integrate.sh — 把「精选插件」接入任意 DSH 插件(npm 库依赖方式)。
 #
 # 用法:
-#   sh integrate.sh --plugin=dsh-tokenbank
-#   sh integrate.sh --plugin=/abs/path/to/dsh-tokenbank --title=令牌银行 --list=demo.json
+#   sh integrate.sh --plugin=dsh-tokenhub
+#   sh integrate.sh --plugin=/abs/path/to/dsh-tokenhub --title=令牌银行 --list=demo.json
 #   sh integrate.sh --all    (重跑工作区所有已接入插件,同步 host+client 最新代码)
 #   sh integrate.sh --list-targets   (仅列出工作区已接入/可接入的插件,不修改)
 #
@@ -428,7 +428,7 @@ function startsRegex(code, at) {
 function factoryReturnIndex(code) {
   // 语义定位:factory 体的最终返回语句通常是文件末尾顶层的
   //   `return module.exports`     (CJS 形态,如 dsh-datasource)
-  //   `return { name: ...`        (对象字面量形态,如 dsh-tokenbank)
+  //   `return { name: ...`        (对象字面量形态,如 dsh-tokenhub)
   // 先定位 factory(require) 起点,再在其后找「行首缩进不深于 4 空格」的 return。
   // 手写括号扫描在深度嵌套的 JSX 里容易失真,这里不再逐字符配对。
   const fm = /factory\s*(?::\s*)?\(\s*require\s*\)\s*(?:=>\s*)?\{/.exec(code)

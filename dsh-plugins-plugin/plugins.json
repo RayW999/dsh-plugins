@@ -2,7 +2,7 @@
   "$comment": "精选插件列表 — dsh-plugins-plugin 在插件页自动拉取本文件展示。直接编辑提交即可,无需接入任何插件。entries 字段: package(npm 包名,必填) / title(必填) / description / version / icon(URL) / homepage / tags(≤8)。 只需填 package 与 title,提交后跑 node scripts/enrich.mjs 自动补齐版本号、stars、月下载量、英文简介、分类、截图; 版本号之后由日更 Actions 与 publish_npm.sh 自动对齐 npm latest,不用手改。",
   "entries": [
     {
-      "package": "dsh-tokenbank",
+      "package": "dsh-tokenhub",
       "title": "TokenBank免费模型",
       "description": "DSH 免费模型插件：注册免费领 TOKEN，一键接入 TokenBank 免费模型并自动同步；支持会员专享模型、余额与微信充值、TOKEN 交易行情与排行榜、API Key 托管生息和低余额提醒。官网：https://bank.skillpie.cn",
       "version": "0.3.32",
@@ -10,23 +10,18 @@
         "免费模型",
         "API Key"
       ],
-      "downloads": 1097754,
-      "downloadsWindow": {
-        "start": "2026-11-21",
-        "end": "2026-12-20"
-      },
       "stars": 13,
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins",
       "enrichSource": "awesome-dsh-plugin",
       "enrichedAt": "2026-12-22",
       "category": "model",
-      "icon": "https://raw.githubusercontent.com/skillpie/dsh-plugins/main/dsh-tokenbank/assets/icon-180.png",
+      "icon": "https://raw.githubusercontent.com/skillpie/dsh-plugins/main/dsh-tokenhub/assets/icon-180.png",
       "screenshots": [
-        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/account-popup.jpg?v=247da51d9144",
-        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/portal-home.jpg?v=89487520b61f",
-        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/settings-deposit.jpg?v=f500512e6048",
-        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenbank/docs/screenshots/portal-overview.jpg?v=521dd592063c"
+        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenhub/docs/screenshots/account-popup.jpg?v=247da51d9144",
+        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenhub/docs/screenshots/portal-home.jpg?v=89487520b61f",
+        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenhub/docs/screenshots/settings-deposit.jpg?v=f500512e6048",
+        "https://raw.githubusercontent.com/skillpie/dsh-plugins/HEAD/dsh-tokenhub/docs/screenshots/portal-overview.jpg?v=521dd592063c"
       ],
       "descriptionEn": "Adds TokenBank free models to the model list with protocol auto-configured and a 60-second refresh, plus an account panel for email or WeChat-pairing login, balance, daily check-in, API-key deposits (temporary quota to permanent balance, with an upstream probe), CNY recharge via Alipay, a referral link, word-coin market quotes with buy/sell and a weekly and all-time trading leaderboard, in-app notifications, and a low-balance prompt. Its HTTP routes have no DSH access check, so a web page open in your browser could call them."
     },
@@ -53,7 +48,7 @@
       "icon": "https://cdn.jsdelivr.net/npm/dsh-remote-relay/icon.svg"
     },
     {
-      "package": "dsh-skillpie",
+      "package": "dsh-skillhub",
       "title": "技能市场",
       "description": "在 DSH 内搜索并安装 Agent 技能的市场插件。",
       "version": "2.5.0",
@@ -61,18 +56,13 @@
         "技能市场"
       ],
       "author": "skillpie",
-      "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-skillpie",
+      "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-skillhub",
       "category": "skill",
       "descriptionEn": "Skill marketplace in the DSH sidebar: browse and search the SkillPie skill library, install agent skills into ~/.agents/skills with one click so new sessions can use them, plus a same-origin search/detail/install/installed API that conversation tools can reuse.",
       "stars": 13,
-      "downloads": 1212322,
-      "downloadsWindow": {
-        "start": "2026-11-21",
-        "end": "2026-12-20"
-      },
       "enrichSource": "awesome-dsh-plugin",
       "enrichedAt": "2026-12-22",
-      "icon": "https://cdn.jsdelivr.net/npm/dsh-skillpie/icon.svg"
+      "icon": "https://cdn.jsdelivr.net/npm/dsh-skillhub/icon.svg"
     },
     {
       "package": "dsh-skillpie-mail",

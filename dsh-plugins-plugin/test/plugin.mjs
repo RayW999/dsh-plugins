@@ -67,7 +67,7 @@ assert.equal(svc.list().length, 0, '初始无推荐源')
 
 /* ── 2. 登记 / 覆盖 / 注销 ─────────────────────────────────────────── */
 const off1 = svc.register({
-  id: 'dsh-tokenbank', title: '令牌银行',
+  id: 'dsh-tokenhub', title: '令牌银行',
   entries: [
     { package: 'dsh-a', title: 'A', version: '1.0.0', tags: ['x', 2, ' ', 'y', 'z', 'w', 'v', 'u', 't', 's'] },
     { package: 'dsh-b', title: 'B', description: 'b' },
@@ -82,8 +82,8 @@ assert.equal(svc.list()[0].entries[0].tags.length, 8, 'tags 应截断到 8')
 // (integrateFeaturedPlugins 的登记/注销/去重)。本文件只剩 standalone 版回归。
 
 // 同 id 覆盖
-const offOld = svc.register({ id: 'dsh-tokenbank', title: 'v1', entries: [{ package: 'dsh-old', title: 'old' }] })
-const offNew = svc.register({ id: 'dsh-tokenbank', title: 'v2', entries: [{ package: 'dsh-new', title: 'new' }] })
+const offOld = svc.register({ id: 'dsh-tokenhub', title: 'v1', entries: [{ package: 'dsh-old', title: 'old' }] })
+const offNew = svc.register({ id: 'dsh-tokenhub', title: 'v2', entries: [{ package: 'dsh-new', title: 'new' }] })
 offOld()
 assert.equal(svc.list()[0].title, 'v2', '旧注销不应移除新登记')
 offNew()
