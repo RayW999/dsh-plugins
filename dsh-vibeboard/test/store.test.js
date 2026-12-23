@@ -332,6 +332,30 @@ test('runDataset 并行取数，单条失败进 errors，写语句被拦下', as
   await assert.rejects(runDataset(ds, { ...dataset, connectionId: '' }), /no connection/)
 })
 
+test('runDataset 查询永不回话时按总时限收口：其他的照常返回，没回来的进 errors', async () => {
+  const ds = {
+    query: async (id, sql) => {
+      if (/hang/.test(sql)) return new Promise(() => {})
+      return { columns: ['n'], rows: [{ n: 1 }], truncated: false, elapsedMs: 1 }
+    },
+  }
+  const dataset = {
+    id: 'd1',
+    connectionId: 'c1',
+    queries: [
+      { key: 'ok', sql: 'select 1 n' },
+      { key: 'hang', sql: 'select hang' },
+    ],
+  }
+  const started = Date.now()
+  const result = await runDataset(ds, dataset, { timeoutMs: 80 })
+  assert.ok(Date.now() - started < 1500, '到点必须收口，不能一直等挂住的查询')
+  assert.deepEqual(Object.keys(result.data), ['ok'])
+  assert.deepEqual(result.errors.map((item) => item.key), ['hang'])
+  assert.match(result.errors[0].error, /取数超时/)
+  assert.match(result.errors[0].error, /dataset timed out/)
+})
+
 test('readHtmlFile / inspectHtml：错误带 code，标题与运行时使用情况可识别', async () => {
   const ws = await workspace()
   try {

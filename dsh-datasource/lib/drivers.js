@@ -462,7 +462,7 @@ async function openSqlite(connection, options) {
 
 // ── PostgreSQL ──────────────────────────────────────────────────────────────
 
-async function openPostgres(connection) {
+async function openPostgres(connection, options = {}) {
   let pg
   try {
     pg = await import('pg')
@@ -472,6 +472,7 @@ async function openPostgres(connection) {
   const Pool = pg.Pool ?? pg.default?.Pool
   if (!Pool) throw new Error('pg 驱动加载失败 / failed to load the pg driver')
   const POOL_SIZE = 2
+  const queryTimeoutMs = Number.isFinite(options.queryTimeoutMs) && options.queryTimeoutMs > 0 ? Math.round(options.queryTimeoutMs) : QUERY_TIMEOUT_MS
   const pool = new Pool({
     host: connection.host,
     port: connection.port,
@@ -488,7 +489,7 @@ async function openPostgres(connection) {
     // 触发 pg 的 "already executing a query" 弃用告警;onConnect 会被池 await,
     // SET 完成后才放行首条查询。SET 失败静默降级,不让连接因此被判定失败。
     onConnect: (client) => {
-      return client.query(`SET statement_timeout = ${QUERY_TIMEOUT_MS}`).catch(() => {})
+      return client.query(`SET statement_timeout = ${queryTimeoutMs}`).catch(() => {})
     },
   })
   // 池内空闲连接意外死亡(断网、Wi-Fi 切换、远端重启)时,pg-pool 会摘除并关闭
@@ -501,7 +502,43 @@ async function openPostgres(connection) {
   // 所有查询先在池外按池容量排队:pg-pool 把排队等连接也计入
   // connectionTimeoutMillis,看板一次并发发出 20 条查询时会误报连接超时。
   const limitQuery = createLimiter(POOL_SIZE)
-  const runQuery = (...args) => limitQuery(() => pool.query(...args))
+  // 客户端看门狗:statement_timeout 只在服务端会话还在时有效——连接半开(断网、服务器消失)
+  // 时服务端的超时报错永远到不了客户端,node-postgres 的查询 Promise 会一直挂着,
+  // 上游看板/面板/公网链接随之永远转圈(2026-12-23 公网看板挂死实锤)。超过时限再宽限一点后
+  // 直接销毁这条连接的底层 socket(客户端 end() 会等已有查询结束,救不了挂死的查询),
+  // 查询以超时失败,pg-pool 摘掉坏连接,下一次查询自动重新建连。不复用 pg 自己的
+  // query_timeout:它只 reject Promise 不断开连接,已发出的查询之后可能在连接上错位。
+  const graceMs = Math.min(2000, Math.max(100, Math.round(queryTimeoutMs / 10)))
+  const runQuery = (...args) => limitQuery(async () => {
+    const client = await pool.connect()
+    let timedOut = false
+    let timer
+    try {
+      const query = client.query(...args)
+      const watchdog = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true
+          try {
+            client.connection?.stream?.destroy()
+          } catch {
+            // socket 已经不在/销毁失败也无妨,release(error) 会把它从池里摘掉
+          }
+          const label = queryTimeoutMs >= 1000 ? `${Math.round(queryTimeoutMs / 1000)} 秒` : `${queryTimeoutMs} 毫秒`
+          reject(new Error(`查询超时：${label}内没有结果 / query timed out after ${label}`))
+        }, queryTimeoutMs + graceMs)
+        timer.unref?.()
+      })
+      const result = await Promise.race([query, watchdog])
+      client.release()
+      return result
+    } catch (error) {
+      if (timedOut) client.release(error)
+      else client.release()
+      throw error
+    } finally {
+      clearTimeout(timer)
+    }
+  })
 
   const splitTable = (table) => {
     const parts = String(table).split('.')

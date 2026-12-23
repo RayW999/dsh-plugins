@@ -50,10 +50,11 @@ function queryDone(tag = 'SELECT 1') {
   return Buffer.concat([stubMsg('C', cstr(tag)), stubMsg('Z', Buffer.from('I'))])
 }
 
-function createStubPg({ queryDelayMs = 0 } = {}) {
+function createStubPg({ queryDelayMs = 0, hangSelect = false } = {}) {
   const sockets = new Set()
   const queries = []
   let connectionCount = 0
+  let hangSelectNow = hangSelect
   const server = net.createServer((socket) => {
     connectionCount++
     sockets.add(socket)
@@ -80,6 +81,8 @@ function createStubPg({ queryDelayMs = 0 } = {}) {
         if (type === 'Q') {
           const sql = body.toString('utf8').replace(/\0+$/, '')
           queries.push(sql)
+          // hangSelect:模拟连接半开(断网/服务器消失)——服务端永远不回话,statement_timeout 的报错也到不了。
+          if (hangSelectNow && /^select/i.test(sql)) continue
           // 只延迟业务 SELECT:建连后的 SET statement_timeout 必须立即应答。
           if (queryDelayMs > 0 && /^select/i.test(sql)) setTimeout(() => socket.write(queryDone()), queryDelayMs)
           else socket.write(queryDone())
@@ -94,6 +97,9 @@ function createStubPg({ queryDelayMs = 0 } = {}) {
   server.queries = queries
   server.sockets = sockets
   server.getConnectionCount = () => connectionCount
+  server.setHangSelect = (value) => {
+    hangSelectNow = Boolean(value)
+  }
   return server
 }
 
@@ -201,6 +207,39 @@ test('pg 并发查询超过池容量时不因排队误报连接超时(BUG-3 回�
     )
     assert.equal(results.length, 20)
     assert.equal(stub.queries.filter((sql) => /^select \d+ as n$/.test(sql)).length, 20)
+  } finally {
+    await adapter.close().catch(() => {})
+    await new Promise((resolve) => stub.close(resolve))
+  }
+})
+
+test('pg 服务端永不应答时客户端看门狗让查询失败,后续查询自动重连(BUG-4 回归)', { skip: pgAvailable ? false : '本地未安装 pg,跳过' }, async () => {
+  const stub = createStubPg({ hangSelect: true })
+  const port = await listen(stub)
+  const adapter = await openConnection(
+    {
+      kind: 'postgres',
+      name: 'stub',
+      host: '127.0.0.1',
+      port,
+      user: 'u',
+      password: 'p',
+      database: 'd',
+      ssl: false,
+    },
+    { queryTimeoutMs: 200 },
+  )
+
+  try {
+    const started = Date.now()
+    // 修复前:服务端不回话,pg 的 Promise 永远挂着,这里永远等不到。
+    await assert.rejects(adapter.query('select 1 as n'), /查询超时/)
+    const elapsed = Date.now() - started
+    assert.ok(elapsed < 3000, `看门狗应在超时后很快收口,实际 ${elapsed}ms`)
+    // 挂住的连接已被摘除;服务端恢复应答后,下一条查询应在新连接上成功。
+    stub.setHangSelect(false)
+    assert.equal(await adapter.ping(), true)
+    assert.ok(stub.getConnectionCount() >= 2, '超时后应自动重建连接')
   } finally {
     await adapter.close().catch(() => {})
     await new Promise((resolve) => stub.close(resolve))

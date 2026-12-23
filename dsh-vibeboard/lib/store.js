@@ -17,6 +17,12 @@ export const MAX_HTML_BYTES = 4 * 1024 * 1024
 /** 被内联的本地 js / css 单文件上限。 */
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024
 export const MAX_DATASET_QUERIES = 20
+/**
+ * 一次取数脚本执行的总时限：连接半开（断网、服务器消失）时 pg / mysql 的 Promise
+ * 可能永远等不到回话，而看板面板和公网链接都会一直转圈（公网网关 120 秒就回 504）。
+ * 到点把没回来的查询记进 errors，页面照常渲染并提示查询失败。
+ */
+export const DATASET_TIMEOUT_MS = 90_000
 export const MIN_DATASET_ROWS = 1
 export const MAX_DATASET_ROWS = 50_000
 export const DEFAULT_DATASET_ROWS = 1000
@@ -56,6 +62,17 @@ const UNSAFE_PARAM_VALUE = /[\\\u0000-\u001f\u007f]/
 
 function messageOf(error) {
   return error?.message ? String(error.message) : String(error)
+}
+
+/** 给一条 Promise 加截止时间：到点以 `message` 拒绝，原 Promise 不取消、后续结果被丢弃。 */
+function withDeadline(promise, deadlineAt, message) {
+  const remaining = Math.max(0, deadlineAt - Date.now())
+  let timer
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), remaining)
+    timer.unref?.()
+  })
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer))
 }
 
 function clone(value) {
@@ -801,7 +818,7 @@ export function defaultVibeboardName(htmlPath) {
  * `ds` 是 dsh-datasource 暴露的 `datasource` 服务。
  * `params` 是调用方传来的参数取值；不合法时整个取数直接失败（还没碰数据库）。
  */
-export async function runDataset(ds, dataset, { maxRows, params } = {}) {
+export async function runDataset(ds, dataset, { maxRows, params, timeoutMs } = {}) {
   const started = Date.now()
   const data = {}
   const errors = []
@@ -810,12 +827,15 @@ export async function runDataset(ds, dataset, { maxRows, params } = {}) {
   if (!dataset?.connectionId) throw new Error('取数脚本没有绑定数据源 / dataset has no connection')
   const limit = clampInt(maxRows ?? dataset.maxRows, DEFAULT_DATASET_ROWS, MIN_DATASET_ROWS, MAX_DATASET_ROWS)
   const values = resolveParamValues(dataset.params, params)
+  const budget = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DATASET_TIMEOUT_MS
+  const deadlineAt = started + budget
+  const timeoutText = `取数超时：${budget >= 1000 ? `${Math.round(budget / 1000)} 秒` : `${Math.round(budget)} 毫秒`}内没有完成 / dataset timed out`
   await Promise.all(
     queries.map(async (item) => {
       try {
         const sql = renderSql(item.sql, values)
         assertReadonlySql(sql)
-        const result = await ds.query(dataset.connectionId, sql, { limit, source: 'vibeboard' })
+        const result = await withDeadline(ds.query(dataset.connectionId, sql, { limit, source: 'vibeboard' }), deadlineAt, timeoutText)
         const rows = Array.isArray(result?.rows) ? result.rows : []
         data[item.key] = {
           columns: Array.isArray(result?.columns) ? result.columns : [],
