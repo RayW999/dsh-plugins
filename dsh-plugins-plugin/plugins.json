@@ -58,11 +58,14 @@
       "author": "skillpie",
       "homepage": "https://github.com/skillpie/dsh-plugins/tree/main/dsh-skillhub",
       "category": "skill",
-      "descriptionEn": "Skill marketplace in the DSH sidebar: browse and search the SkillPie skill library, install agent skills into ~/.agents/skills with one click so new sessions can use them, plus a same-origin search/detail/install/installed API that conversation tools can reuse.",
-      "stars": 14,
-      "enrichSource": "npm-probe",
+      "descriptionEn": "Browse the public skillhub.cn catalog from Settings and install selected SKILL.md bundles into ~/.dsh/skills.",
+      "stars": 6,
+      "enrichSource": "awesome-dsh-plugin",
       "enrichedAt": "2026-12-23",
-      "icon": "https://cdn.jsdelivr.net/npm/dsh-skillhub/icon.svg"
+      "icon": "https://cdn.jsdelivr.net/npm/dsh-skillhub/icon.svg",
+      "screenshots": [
+        "https://raw.githubusercontent.com/vonweller/dsh-skillhub/HEAD/docs/skill-market.png?v=4a0c0ace3f95"
+      ]
     },
     {
       "package": "dsh-skillpie-mail",
